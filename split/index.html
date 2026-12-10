@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SK Toolkit">
+<title>Split Bill Calculator - SK Free Toolkit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: one calm column. Calculate / History / Settings in a text-only bottom bar. */
+  :root{
+    color-scheme: light;
+    --ground:#f4f3f8; --surface:#ffffff; --sunken:#eceaf4;
+    --ink:#19171f; --ink-2:#4b4757; --ink-3:#6b6780; --line:#e3e0ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafe;
+    --c-under:#2563eb; --c-ok:#0f9d63; --c-over:#b76a08; --c-obese:#c62f3d;
+    --warn-soft:#fdf2df; --bad:#c62f3d;
+    --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+      --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+      --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+      --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+      --warn-soft:#3a2f17; --bad:#ff7a85;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+    --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+    --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+    --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+    --warn-soft:#3a2f17; --bad:#ff7a85;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5}
+  .app{max-width:38rem;margin:0 auto;padding:14px 18px 7.5rem}
+  h1{font-size:1.9rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  h2{font-size:1.1rem;font-weight:800;margin:0 0 12px}
+  p{margin:0}
+  .sub{color:var(--ink-2)}
+  .homelink{display:inline-flex;align-items:center;min-height:2.6rem;margin:0 0 4px -4px;padding:0 12px 0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.95rem;text-decoration:none}
+  .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{margin:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
+  input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.soft{background:var(--accent-soft);color:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+  .btn.danger.armed{background:var(--bad);color:var(--surface)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--ink-3);font-size:.9rem}
+  .err{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  /* settings */
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  legend{font-weight:800;font-size:1.1rem;padding:0;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:3rem;padding:8px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .opt input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
+  /* bottom bar */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
+  .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+  input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+  input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
+  input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
+  .linkbtn.armed{color:var(--bad)}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .irow{display:grid;grid-template-columns:1fr 6.5rem auto;gap:8px;align-items:center}
+  .item{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0;padding-top:0}
+  .chks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem;color:var(--ink-2)}
+  .chks label{display:inline-flex;align-items:center;gap:7px;min-height:2rem;cursor:pointer}
+  .chks input{width:1.15rem;height:1.15rem;accent-color:var(--accent);margin:0}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modes .opt{min-height:3rem;font-size:.95rem}
+  .rline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .rline:first-child{border-top:0}
+  .rline .n{font-weight:700;min-width:0;overflow-wrap:anywhere}
+  .rline .a{font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rline .s{display:block;font-weight:500;color:var(--ink-2);font-size:.85rem}
+  .bigamt{font-size:3.2rem;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .biglab{font-weight:700;color:var(--ink-2);margin-bottom:2px}
+  .tot{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .tot b{color:var(--ink)}
+  .tot.grand{font-size:1.1rem;color:var(--ink);font-weight:800;border-top:1px solid var(--line);padding-top:8px}
+  .saved{display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+  .saved:first-of-type{border-top:0;padding-top:0}
+  .saved .t{font-weight:800}
+  .saved .m{color:var(--ink-2);font-size:.9rem}
+  .acts{display:flex;gap:16px;justify-content:flex-end}
+  .btn.sm{min-height:2.6rem;font-size:.95rem;width:auto;padding:0 18px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="homelink" href="../">&lsaquo; SK Free Toolkit</a>
+    <h1 id="hTitle">Split Bill Calculator</h1>
+    <p class="sub" id="hSub">Share a dinner, a trip or a taxi fairly.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div class="nav-in" id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+var LOCALE = "en-IN", KEY = "skft.split.v1", RS = "\u20B9";
+var S = { settings:{ round:true, tax:0, tip:0 }, draft:null, saved:[] };
+var screen = "split", showSummary = false, backupText = "", lastRes = null;
+
+function num(x){ var n = parseFloat(x); return isNaN(n) || n < 0 ? 0 : n; }
+function fresh(){
+  return { title:"", mode:"equal", bill:"", tax:S.settings.tax, tip:S.settings.tip,
+    people:[{id:1,n:""},{id:2,n:""}], items:[{id:1,n:"",p:"",s:[1,2]}], payer:0, nid:3, iid:2 };
+}
+function okDraft(d){ return d && Array.isArray(d.people) && d.people.length >= 2 && Array.isArray(d.items) && d.nid && d.iid; }
+function load(){
+  try{
+    var r = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(r){
+      if(r.settings){ S.settings.round = r.settings.round !== false; S.settings.tax = num(r.settings.tax); S.settings.tip = num(r.settings.tip); }
+      if(Array.isArray(r.saved)) S.saved = r.saved.filter(function(e){ return e && typeof e.summary === "string" && Array.isArray(e.lines); });
+      if(okDraft(r.draft)) S.draft = r.draft;
+    }
+  }catch(e){}
+  if(!S.draft) S.draft = fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function $(s,r){ return (r||document).querySelector(s); }
+function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function pad(n){ return n < 10 ? "0"+n : ""+n; }
+function dkey(){ var d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function dlong(k){ var p = k.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(LOCALE,{day:"numeric",month:"short",year:"numeric"}); }
+function money(n){ var r = S.settings.round; return RS + n.toLocaleString(LOCALE,{minimumFractionDigits:r?0:2,maximumFractionDigits:r?0:2}); }
+function moneyx(n){ return RS + n.toLocaleString(LOCALE,{minimumFractionDigits:0,maximumFractionDigits:2}); }
+function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 1800); }
+function nameOf(pid){
+  var P = S.draft.people;
+  for(var i = 0; i < P.length; i++) if(P[i].id === pid) return P[i].n.trim() || "Person "+(i+1);
+  return "";
+}
+
+/* ---------- calculation ---------- */
+function compute(){
+  var d = S.draft, t = num(d.tax)/100, tp = num(d.tip)/100, P = d.people, rows, base = 0, total, warn = "", i;
+  if(d.mode === "equal"){
+    base = num(d.bill);
+    if(!(base > 0)) return { msg:"Enter the bill amount to see each person's share." };
+    total = base*(1+t+tp);
+    rows = P.map(function(p){ return { pid:p.id, a:total/P.length }; });
+  }else{
+    var sub = {}, miss = 0; P.forEach(function(p){ sub[p.id] = 0; });
+    var billed = 0;
+    d.items.forEach(function(it){
+      var price = num(it.p); if(!(price > 0)) return;
+      base += price;
+      var sh = it.s.filter(function(pid){ return sub[pid] !== undefined; });
+      if(!sh.length){ miss++; return; }
+      billed += price;
+      sh.forEach(function(pid){ sub[pid] += price/sh.length; });
+    });
+    if(!(base > 0)) return { msg:"Add items with prices to see each person's share." };
+    if(!(billed > 0)) return { msg:"Tick who shared each item to see the split." };
+    if(miss) warn = miss+(miss === 1 ? " item is" : " items are")+" not shared by anyone and has been left out.";
+    base = billed; total = base*(1+t+tp);
+    rows = P.map(function(p){ return { pid:p.id, a:sub[p.id]*(1+t+tp) }; });
+  }
+  var collected = 0;
+  rows.forEach(function(r){
+    r.a = (S.settings.round ? Math.ceil(r.a - 1e-9) : Math.round(r.a*100)/100) + 0;
+    collected += r.a;
+  });
+  return { rows:rows, base:base, tax:base*t, tip:base*tp, total:total, collected:collected,
+           extra:collected - total, warn:warn, equal:d.mode === "equal" };
+}
+function lines(res){
+  var d = S.draft, out = [];
+  res.rows.forEach(function(r){
+    if(d.payer && r.pid === d.payer) return;
+    out.push([nameOf(r.pid), r.a, d.payer ? nameOf(d.payer) : ""]);
+  });
+  return out;
+}
+function summaryText(res, title, dateKey){
+  var d = S.draft, tx = [];
+  tx.push((title || "Bill split")+" - "+dlong(dateKey));
+  tx.push("Total: "+moneyx(res.total)+((num(d.tax) > 0 || num(d.tip) > 0) ? " (with tax and tip)" : ""));
+  if(d.payer){
+    tx.push(nameOf(d.payer)+" paid the bill.");
+    res.rows.forEach(function(r){ if(r.pid !== d.payer && r.a > 0) tx.push(nameOf(r.pid)+" pays "+nameOf(d.payer)+" "+money(r.a)); });
+  }else{
+    res.rows.forEach(function(r){ tx.push(nameOf(r.pid)+": "+money(r.a)); });
+  }
+  tx.push("Split with SK Free Toolkit");
+  return tx.join("\n");
+}
+
+/* ---------- Split screen ---------- */
+function peopleHtml(){
+  var d = S.draft;
+  var rows = d.people.map(function(p,i){
+    return '<div class="prow"><input type="text" data-f="pname" data-id="'+p.id+'" value="'+esc(p.n)+'" placeholder="Person '+(i+1)+'" aria-label="Name of person '+(i+1)+'" maxlength="30">' +
+      (d.people.length > 2 ? '<button class="linkbtn" data-act="delperson" data-id="'+p.id+'">Remove</button>' : "") + '</div>';
+  }).join("");
+  var opts = '<option value="0"'+(d.payer ? "" : " selected")+'>Nobody, just show each share</option>' + d.people.map(function(p){
+    return '<option value="'+p.id+'"'+(d.payer === p.id ? " selected" : "")+' data-pn="'+p.id+'">'+esc(nameOf(p.id))+'</option>';
+  }).join("");
+  return '<section class="card"><h2>People</h2>'+rows+
+    '<button class="btn soft" data-act="addperson">Add a person</button>' +
+    '<div class="field"><label for="payer">Who paid the bill?</label><select id="payer" data-f="payer">'+opts+'</select></div></section>';
+}
+function itemsHtml(){
+  var d = S.draft;
+  var list = d.items.map(function(it){
+    var chks = d.people.map(function(p){
+      return '<label><input type="checkbox" data-f="ishare" data-iid="'+it.id+'" data-pid="'+p.id+'"'+(it.s.indexOf(p.id) > -1 ? " checked" : "")+'><span data-pn="'+p.id+'">'+esc(nameOf(p.id))+'</span></label>';
+    }).join("");
+    return '<div class="item"><div class="irow"><input type="text" class="sm" data-f="iname" data-iid="'+it.id+'" value="'+esc(it.n)+'" placeholder="Item, such as Biryani" aria-label="Item name" maxlength="40">' +
+      '<input type="number" class="sm" inputmode="decimal" min="0" step="any" data-f="iprice" data-iid="'+it.id+'" value="'+esc(it.p)+'" placeholder="Price" aria-label="Item price">' +
+      (d.items.length > 1 ? '<button class="linkbtn" data-act="delitem" data-iid="'+it.id+'">Remove</button>' : "") + '</div>' +
+      '<div class="chks"><span>Shared by:</span>'+chks+'</div></div>';
+  }).join("");
+  return '<section class="card"><h2>Items</h2>'+list+'<button class="btn soft" data-act="additem">Add an item</button></section>';
+}
+function scrSplit(){
+  var d = S.draft;
+  return '<section class="card"><h2>Bill details</h2>' +
+    '<div class="field"><label for="title">What is it for? (optional)</label><input id="title" type="text" data-f="title" value="'+esc(d.title)+'" placeholder="Dinner, trip, taxi" maxlength="40"></div>' +
+    '<fieldset><legend style="font-size:.9rem;color:var(--ink-2);margin-bottom:8px">How to split</legend><div class="modes">' +
+    '<label class="opt"><input type="radio" name="mode" value="equal"'+(d.mode === "equal" ? " checked" : "")+'><span>Equally</span></label>' +
+    '<label class="opt"><input type="radio" name="mode" value="items"'+(d.mode === "items" ? " checked" : "")+'><span>By items</span></label></div></fieldset>' +
+    (d.mode === "equal" ? '<div class="field"><label for="bill">Bill amount ('+RS+')</label><input id="bill" type="number" inputmode="decimal" min="0" step="any" data-f="bill" value="'+esc(d.bill)+'" placeholder="for example 2400"></div>' : "") +
+    '<div class="row2"><div class="field"><label for="tax">Tax / GST (%)</label><input id="tax" type="number" inputmode="decimal" min="0" step="any" data-f="tax" value="'+esc(d.tax)+'"></div>' +
+    '<div class="field"><label for="tip">Tip / service (%)</label><input id="tip" type="number" inputmode="decimal" min="0" step="any" data-f="tip" value="'+esc(d.tip)+'"></div></div>' +
+    '<p class="hint">Enter the amount before tax. If tax or service charge is already in your bill, leave those at 0.</p></section>' +
+    peopleHtml() + (d.mode === "items" ? itemsHtml() : "") +
+    '<div id="result"></div>' +
+    '<button class="btn danger" data-act="newsplit">Start a new split</button>';
+}
+function updateResult(){
+  var box = $("#result"); if(!box) return;
+  var res = compute(); lastRes = res.rows ? res : null;
+  if(!res.rows){ box.innerHTML = '<section class="card"><p class="hint">'+res.msg+'</p></section>'; return; }
+  var d = S.draft, ls = d.payer ? "" : "", head;
+  if(res.equal && !d.payer){
+    var same = res.rows.every(function(r){ return r.a === res.rows[0].a; });
+    head = same ? '<div><div class="biglab">Each person pays</div><div class="bigamt">'+money(res.rows[0].a)+'</div></div>' : "";
+  }else head = "";
+  var rows;
+  if(d.payer){
+    rows = '<div class="rline"><span class="n">'+esc(nameOf(d.payer))+'<span class="s">Paid the bill</span></span><span class="a"></span></div>' +
+      res.rows.filter(function(r){ return r.pid !== d.payer && r.a > 0; }).map(function(r){
+        return '<div class="rline"><span class="n">'+esc(nameOf(r.pid))+'<span class="s">Pays '+esc(nameOf(d.payer))+'</span></span><span class="a">'+money(r.a)+'</span></div>';
+      }).join("");
+  }else{
+    rows = res.rows.map(function(r){ return '<div class="rline"><span class="n">'+esc(nameOf(r.pid))+'</span><span class="a">'+money(r.a)+'</span></div>'; }).join("");
+  }
+  var tots = '<div class="tot"><span>Bill before tax</span><b>'+moneyx(res.base)+'</b></div>' +
+    (res.tax > 0 ? '<div class="tot"><span>Tax / GST</span><b>'+moneyx(res.tax)+'</b></div>' : "") +
+    (res.tip > 0 ? '<div class="tot"><span>Tip / service</span><b>'+moneyx(res.tip)+'</b></div>' : "") +
+    '<div class="tot grand"><span>Total</span><span>'+moneyx(res.total)+'</span></div>';
+  var extra = res.extra > 0.004 && S.settings.round ? '<p class="hint">Shares are rounded up to whole rupees, so '+moneyx(res.collected)+' is collected, which is '+moneyx(res.extra)+' extra.</p>' : "";
+  var txt = summaryText(res, d.title.trim(), dkey());
+  box.innerHTML = '<section class="card"><h2>The split</h2>'+head+(res.warn ? '<div class="err">'+esc(res.warn)+'</div>' : "")+'<div>'+rows+'</div>'+
+    '<div style="display:flex;flex-direction:column;gap:6px">'+tots+'</div>'+extra+
+    '<button class="btn primary" data-act="copy">Copy summary</button>'+
+    (showSummary ? '<textarea id="sum" readonly aria-label="Summary">'+esc(txt)+'</textarea><p class="hint">Select and copy this text if it was not copied automatically.</p>' : "")+
+    '<button class="btn soft" data-act="savesplit">Save this split</button></section>';
+}
+
+/* ---------- Saved ---------- */
+function scrSaved(){
+  if(!S.saved.length) return '<section class="card"><h2>Nothing saved yet</h2><p class="hint">After you work out a split, tap Save this split. It will be kept here so you can copy the summary again later.</p></section>';
+  var list = S.saved.slice().reverse().map(function(e){
+    return '<div class="saved"><div class="t">'+esc(e.title || "Bill split")+'</div><div class="m">'+esc(dlong(e.d))+' &middot; Total '+moneyx(e.total)+'</div>' +
+      '<div class="m">'+e.lines.map(function(l){ return esc(l[0])+" "+RS+Number(l[1]).toLocaleString(LOCALE); }).join(" &middot; ")+'</div>' +
+      '<div class="acts"><button class="linkbtn" data-act="copysaved" data-id="'+e.id+'">Copy summary</button><button class="linkbtn" data-act="delsaved" data-id="'+e.id+'">Delete</button></div></div>';
+  }).join("");
+  return '<section class="card"><h2>Saved splits</h2>'+list+'</section>';
+}
+
+/* ---------- Settings ---------- */
+function scrSet(){
+  return '<section class="card"><fieldset><legend>Rounding</legend>' +
+    '<label class="opt"><input type="radio" name="round" value="up"'+(S.settings.round ? " checked" : "")+'><span>Round each share up to a whole rupee</span></label>' +
+    '<label class="opt"><input type="radio" name="round" value="exact"'+(S.settings.round ? "" : " checked")+'><span>Show exact amounts with paise</span></label></fieldset></section>' +
+    '<section class="card"><h2>Starting values</h2><p class="hint">Used each time you start a new split. Leave at 0 if you prefer to enter them yourself.</p>' +
+    '<div class="row2"><div class="field"><label for="dtax">Tax / GST (%)</label><input id="dtax" type="number" inputmode="decimal" min="0" step="any" data-f="dtax" value="'+esc(S.settings.tax)+'"></div>' +
+    '<div class="field"><label for="dtip">Tip / service (%)</label><input id="dtip" type="number" inputmode="decimal" min="0" step="any" data-f="dtip" value="'+esc(S.settings.tip)+'"></div></div></section>' +
+    '<section class="card"><h2>Backup and restore</h2><p class="hint">Your saved splits are kept only on this phone. Make a backup so you do not lose them if the browser data is cleared.</p>' +
+    '<button class="btn soft" data-act="backup">Show my backup</button>' +
+    (backupText ? '<textarea id="bk" readonly aria-label="Backup text">'+esc(backupText)+'</textarea><p class="hint">Copy this text and keep it somewhere safe, such as a WhatsApp message to yourself.</p>' : "") +
+    '<div class="field"><label for="rs">To restore, paste your backup here</label><textarea id="rs" placeholder="Paste backup text"></textarea></div>' +
+    '<button class="btn soft" data-act="restore">Restore from backup</button></section>' +
+    '<section class="card"><h2>Delete saved splits</h2><p class="hint">Removes all saved splits from this phone.</p><button class="btn danger" data-act="wipe">Delete all saved splits</button></section>';
+}
+
+/* ---------- shell ---------- */
+var TITLES = { split:["Split Bill Calculator","Share a dinner, a trip or a taxi fairly."], saved:["Saved Splits","Past bills you saved."], set:["Settings","Rounding, starting values and backup."] };
+function render(){
+  $("#hTitle").textContent = TITLES[screen][0]; $("#hSub").textContent = TITLES[screen][1];
+  $("#main").innerHTML = screen === "split" ? scrSplit() : screen === "saved" ? scrSaved() : scrSet();
+  var n = [["split","Split"],["saved","Saved"],["set","Settings"]];
+  $("#nav").innerHTML = n.map(function(x){ return '<button data-nav="'+x[0]+'"'+(x[0] === screen ? ' aria-current="page"' : "")+'>'+x[1]+'</button>'; }).join("");
+  if(screen === "split") updateResult();
+}
+function arm(b, fn){
+  if(b.dataset.armed){ fn(); return; }
+  b.dataset.armed = "1"; var o = b.textContent; b.textContent = "Tap again to confirm"; b.classList.add("armed");
+  setTimeout(function(){ if(b.isConnected){ delete b.dataset.armed; b.textContent = o; b.classList.remove("armed"); } }, 3000);
+}
+function copyText(t, ok){
+  var done = false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ toast("Copied"); }, function(){ ok(false); }); done = true; } }catch(e){}
+  if(!done) ok(false); else ok(true);
+}
+function findItem(id){ var it = S.draft.items; for(var i = 0; i < it.length; i++) if(it[i].id === id) return it[i]; return null; }
+function findPerson(id){ var p = S.draft.people; for(var i = 0; i < p.length; i++) if(p[i].id === id) return p[i]; return null; }
+
+document.addEventListener("click", function(ev){
+  var n = ev.target.closest("[data-nav]");
+  if(n){ screen = n.getAttribute("data-nav"); showSummary = false; render(); window.scrollTo(0,0); return; }
+  var b = ev.target.closest("[data-act]"); if(!b) return;
+  var a = b.getAttribute("data-act"), d = S.draft, id = +b.getAttribute("data-id"), iid = +b.getAttribute("data-iid");
+  if(a === "addperson"){ var pid = d.nid++; d.people.push({id:pid,n:""}); d.items.forEach(function(it){ it.s.push(pid); }); save(); render(); }
+  else if(a === "delperson"){
+    d.people = d.people.filter(function(p){ return p.id !== id; });
+    d.items.forEach(function(it){ it.s = it.s.filter(function(x){ return x !== id; }); });
+    if(d.payer === id) d.payer = 0; save(); render();
+  }
+  else if(a === "additem"){ d.items.push({id:d.iid++,n:"",p:"",s:d.people.map(function(p){ return p.id; })}); save(); render(); }
+  else if(a === "delitem"){ d.items = d.items.filter(function(it){ return it.id !== iid; }); save(); render(); }
+  else if(a === "newsplit") arm(b, function(){ S.draft = fresh(); showSummary = false; save(); render(); window.scrollTo(0,0); toast("Ready for a new split"); });
+  else if(a === "copy"){
+    if(!lastRes) return;
+    var txt = summaryText(lastRes, d.title.trim(), dkey());
+    copyText(txt, function(ok){ if(!ok){ showSummary = true; updateResult(); var t = $("#sum"); if(t){ t.focus(); t.select(); } } });
+  }
+  else if(a === "savesplit"){
+    if(!lastRes) return;
+    var key = dkey();
+    S.saved.push({ id:Date.now(), d:key, title:d.title.trim(), total:Math.round(lastRes.total*100)/100,
+      lines:lastRes.rows.map(function(r){ return [nameOf(r.pid), r.a]; }), summary:summaryText(lastRes, d.title.trim(), key) });
+    save(); toast("Split saved");
+  }
+  else if(a === "copysaved"){
+    var e = S.saved.filter(function(x){ return x.id === id; })[0]; if(!e) return;
+    copyText(e.summary, function(ok){ if(!ok) toast("Copying is not available here"); });
+  }
+  else if(a === "delsaved") arm(b, function(){ S.saved = S.saved.filter(function(x){ return x.id !== id; }); save(); render(); });
+  else if(a === "backup"){
+    backupText = JSON.stringify({ app:"skft-split", version:1, saved:S.saved }); render();
+    try{ var t = $("#bk"); if(t){ t.focus(); t.select(); } if(navigator.clipboard) navigator.clipboard.writeText(backupText).then(function(){ toast("Copied"); }, function(){}); }catch(e){}
+  }
+  else if(a === "restore") arm(b, function(){
+    var obj; try{ obj = JSON.parse(($("#rs").value || "").trim()); }catch(e){ toast("That backup could not be read"); return; }
+    var list = (obj && Array.isArray(obj.saved) ? obj.saved : []).filter(function(e){ return e && typeof e.summary === "string" && Array.isArray(e.lines) && /^\d{4}-\d{2}-\d{2}$/.test(e.d); });
+    if(!list.length){ toast("No saved splits found in that backup"); return; }
+    S.saved = list; save(); toast("Restored "+list.length+" splits"); render();
+  });
+  else if(a === "wipe") arm(b, function(){ S.saved = []; backupText = ""; save(); toast("All saved splits deleted"); render(); });
+});
+document.addEventListener("input", function(ev){
+  var t = ev.target, f = t.getAttribute && t.getAttribute("data-f"); if(!f) return;
+  var d = S.draft;
+  if(f === "title") d.title = t.value;
+  else if(f === "bill") d.bill = t.value;
+  else if(f === "tax") d.tax = t.value;
+  else if(f === "tip") d.tip = t.value;
+  else if(f === "pname"){
+    var p = findPerson(+t.getAttribute("data-id")); if(p) p.n = t.value;
+    $$("[data-pn]").forEach(function(el){ el.textContent = nameOf(+el.getAttribute("data-pn")); });
+  }
+  else if(f === "iname"){ var i1 = findItem(+t.getAttribute("data-iid")); if(i1) i1.n = t.value; }
+  else if(f === "iprice"){ var i2 = findItem(+t.getAttribute("data-iid")); if(i2) i2.p = t.value; }
+  else if(f === "dtax"){ S.settings.tax = num(t.value); save(); return; }
+  else if(f === "dtip"){ S.settings.tip = num(t.value); save(); return; }
+  save(); showSummary = false; updateResult();
+});
+document.addEventListener("change", function(ev){
+  var t = ev.target, f = t.getAttribute && t.getAttribute("data-f"), d = S.draft;
+  if(t.name === "mode"){ d.mode = t.value; save(); render(); return; }
+  if(t.name === "round"){ S.settings.round = t.value === "up"; save(); render(); return; }
+  if(f === "payer"){ d.payer = +t.value; save(); showSummary = false; updateResult(); return; }
+  if(f === "ishare"){
+    var it = findItem(+t.getAttribute("data-iid")), pid = +t.getAttribute("data-pid"); if(!it) return;
+    it.s = it.s.filter(function(x){ return x !== pid; }); if(t.checked) it.s.push(pid);
+    save(); showSummary = false; updateResult();
+  }
+});
+
+load(); render();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>

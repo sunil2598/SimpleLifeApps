@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SK Toolkit">
+<title>Medicine Checklist - SK Free Toolkit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: one calm column. Calculate / History / Settings in a text-only bottom bar. */
+  :root{
+    color-scheme: light;
+    --ground:#f4f3f8; --surface:#ffffff; --sunken:#eceaf4;
+    --ink:#19171f; --ink-2:#4b4757; --ink-3:#6b6780; --line:#e3e0ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafe;
+    --c-under:#2563eb; --c-ok:#0f9d63; --c-over:#b76a08; --c-obese:#c62f3d;
+    --warn-soft:#fdf2df; --bad:#c62f3d;
+    --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+      --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+      --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+      --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+      --warn-soft:#3a2f17; --bad:#ff7a85;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+    --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+    --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+    --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+    --warn-soft:#3a2f17; --bad:#ff7a85;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5}
+  .app{max-width:38rem;margin:0 auto;padding:14px 18px 7.5rem}
+  h1{font-size:1.9rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  h2{font-size:1.1rem;font-weight:800;margin:0 0 12px}
+  p{margin:0}
+  .sub{color:var(--ink-2)}
+  .homelink{display:inline-flex;align-items:center;min-height:2.6rem;margin:0 0 4px -4px;padding:0 12px 0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.95rem;text-decoration:none}
+  .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{margin:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
+  input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.soft{background:var(--accent-soft);color:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+  .btn.danger.armed{background:var(--bad);color:var(--surface)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--ink-3);font-size:.9rem}
+  .err{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  /* settings */
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  legend{font-weight:800;font-size:1.1rem;padding:0;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:3rem;padding:8px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .opt input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
+  /* bottom bar */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
+  .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+  input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+  input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
+  input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
+  .linkbtn.armed{color:var(--bad)}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .irow{display:grid;grid-template-columns:1fr 6.5rem auto;gap:8px;align-items:center}
+  .item{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0;padding-top:0}
+  .nav-in{grid-template-columns:repeat(2,1fr)}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .steps button{font:inherit;font-weight:700;font-size:.8rem;border:0;border-radius:10px;min-height:2.4rem;background:var(--sunken);color:var(--ink-3);cursor:pointer;padding:0 2px}
+  .steps button.on{background:var(--accent);color:var(--accent-ink)}
+  .steps button.done{background:var(--accent-soft);color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:inherit;font-weight:700;font-size:.9rem;min-height:2.6rem;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .sw{width:2.8rem;height:2.8rem;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two .btn{font-size:1rem}
+  textarea.plain{font-family:var(--font);font-size:1rem;font-weight:500;min-height:8rem;line-height:1.45;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;background:var(--surface);color:var(--ink)}
+  textarea.plain:focus{border-color:var(--accent);outline:none}
+  .note{background:var(--sunken);border-radius:14px;padding:12px 14px;color:var(--ink-2);font-size:.92rem}
+  .okbox{background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 14px;font-weight:800}
+  .pthumb{width:4.5rem;height:4.5rem;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+  .prow2{display:flex;align-items:center;gap:14px}
+  input[type=file]{font:inherit;font-size:.95rem;max-width:100%}
+</style>
+<style>
+  .nav-in{grid-template-columns:repeat(4,1fr)}
+  .nav button{font-size:.92rem}
+  .linkbtn.left{text-align:left;padding-left:0}
+  .linkbtn[disabled]{opacity:.35;cursor:default}
+  .daynav{display:grid;grid-template-columns:5.5rem 1fr 5.5rem;align-items:center;gap:6px}
+  .daynav .dn{text-align:center;display:flex;flex-direction:column}
+  .daynav .dn b{font-size:1.25rem;font-weight:800}.daynav .dn span{color:var(--ink-2);font-size:.9rem}
+  .daynav .linkbtn{text-align:center;padding:8px 0}
+  .sumcard .big{font-size:1.7rem;font-weight:800}
+  .bar{height:.7rem;background:var(--sunken);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--c-ok);border-radius:99px}
+  .bar.sm{height:.5rem;margin-top:4px}
+  .good{color:var(--c-ok);font-weight:800}
+  .warn{background:var(--warn-soft);border-color:transparent}
+  .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}
+  .sh small{font-size:.9rem;font-weight:700;color:var(--ink-2)}
+  .mrow{display:grid;grid-template-columns:1fr;gap:6px;align-items:center;min-height:4.6rem;padding:12px 16px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;width:100%;cursor:pointer}
+  .mrow.plain{cursor:default}
+  .mrow .nm{display:block;font-weight:800;font-size:1.2rem;overflow-wrap:anywhere}
+  .mrow .ds{display:block;color:var(--ink-2);font-size:.92rem;overflow-wrap:anywhere}
+  .mrow .st{font-weight:800;font-size:1rem;text-align:left;color:var(--ink-3)}
+  .mrow.done{border-color:var(--c-ok);background:color-mix(in srgb,var(--c-ok) 13%,var(--surface))}
+  .mrow.done .st{color:var(--c-ok)}
+  .mrow.late{border-color:var(--c-over)}
+  .mrow.late .st{color:var(--c-over)}
+  .two1{display:flex;align-items:center;gap:14px;margin-top:4px}
+  .hrow{display:grid;grid-template-columns:7rem 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .hrow:first-of-type{border-top:0}
+  .hrow .ds{display:block;color:var(--ink-3);font-size:.85rem}
+  .hv{font-weight:700;min-width:0}
+  .saved{display:flex;flex-direction:column;gap:4px;padding-top:14px;border-top:1px solid var(--line)}
+  .saved:first-of-type{border-top:0;padding-top:0}
+  .saved .t{font-weight:800;font-size:1.2rem}
+  .saved .m{color:var(--ink-2);font-size:.95rem}
+  .acts{display:flex;gap:16px;justify-content:flex-end}
+  .saved.past{opacity:.6}
+  textarea#bk,textarea#rs{min-height:6rem}
+  .btn.sm{min-height:2.6rem;font-size:.95rem;width:auto;padding:0 18px}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .prow input{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="homelink" href="../">&lsaquo; SK Free Toolkit</a>
+    <h1>Medicine Checklist</h1>
+    <p class="sub" id="hSub">Tick each medicine when you take it.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div class="nav-in" id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+var KEY = "skft.med.v1", LOCALE = "en-IN";
+var SLOTS = ["Morning","Afternoon","Evening","Night"];
+var DAYN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var FOOD = ["", "Before food", "After food", "With food", "Empty stomach", "At bedtime"];
+var S = { people:[{ id:1, name:"Me" }], pid:1, meds:[], log:{}, appts:[], times:{ Morning:"08:00", Afternoon:"13:00", Evening:"18:00", Night:"21:00" }, nid:2 };
+var screen = "today", view = "", form = null, apform = null, armed = null, armT = 0, backupText = "";
+
+/* ---------- helpers ---------- */
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function clean(s, n){ return String(s || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 80); }
+function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 2200); }
+function p2(n){ return (n < 10 ? "0" : "") + n; }
+function dkey(d){ return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+function pkey(k){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function addD(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function diffD(a, b){ return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000); }
+function nowT(){ var d = new Date(); return p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+function tfmt(t){ var m = /^(\d{2}):(\d{2})$/.exec(t || ""); if(!m) return ""; var h = +m[1], ap = h >= 12 ? "pm" : "am"; h = h % 12; if(h === 0) h = 12; return h + ":" + m[2] + " " + ap; }
+function dlong(k){ var d = pkey(k); return d ? d.toLocaleDateString(LOCALE, { weekday:"long", day:"numeric", month:"long" }) : ""; }
+function dshort(k){ var d = pkey(k); return d ? d.toLocaleDateString(LOCALE, { weekday:"short", day:"numeric", month:"short" }) : ""; }
+function todayK(){ return dkey(new Date()); }
+function num(x){ x = parseFloat(String(x).replace(",", ".")); return isFinite(x) && x >= 0 ? x : null; }
+function fmtN(n){ return String(Math.round(n * 100) / 100); }
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }catch(e){ return false; } }
+function sane(r){
+  var o = { people:[], pid:1, meds:[], log:{}, appts:[], times:{}, nid:2 };
+  (Array.isArray(r.people) ? r.people : []).forEach(function(p){ if(p && p.id && typeof p.name === "string") o.people.push({ id:+p.id, name:clean(p.name, 30) || "Person" }); });
+  if(!o.people.length) o.people = [{ id:1, name:"Me" }];
+  o.pid = o.people.some(function(p){ return p.id === +r.pid; }) ? +r.pid : o.people[0].id;
+  (Array.isArray(r.meds) ? r.meds : []).forEach(function(m){
+    if(!m || !m.id || typeof m.name !== "string") return;
+    o.meds.push({ id:+m.id, pid:+m.pid || o.pid, name:clean(m.name, 50), dose:clean(m.dose, 40), units:num(m.units) || 1, slots:(Array.isArray(m.slots) ? m.slots : []).filter(function(s){ return SLOTS.indexOf(s) >= 0; }),
+      need:!!m.need, food:FOOD.indexOf(m.food) >= 0 ? m.food : "", days:Array.isArray(m.days) ? m.days.filter(function(x){ return x >= 0 && x <= 6; }) : null,
+      course:m.course ? Math.max(1, Math.min(365, +m.course | 0)) : null, start:pkey(m.start) ? m.start : todayK(), stock:m.stock === null || m.stock === undefined || m.stock === "" ? null : num(m.stock), note:clean(m.note, 80) });
+  });
+  if(r.log && typeof r.log === "object") Object.keys(r.log).forEach(function(k){ if(pkey(k) && r.log[k] && typeof r.log[k] === "object") o.log[k] = r.log[k]; });
+  (Array.isArray(r.appts) ? r.appts : []).forEach(function(a){ if(a && a.id && pkey(a.date)) o.appts.push({ id:+a.id, pid:+a.pid || o.pid, title:clean(a.title, 60), date:a.date, time:/^\d{2}:\d{2}$/.test(a.time || "") ? a.time : "", place:clean(a.place, 80) }); });
+  SLOTS.forEach(function(s){ o.times[s] = r.times && /^\d{2}:\d{2}$/.test(r.times[s] || "") ? r.times[s] : S.times[s]; });
+  var mx = 1; o.people.concat(o.meds, o.appts).forEach(function(x){ if(x.id >= mx) mx = x.id + 1; }); o.nid = Math.max(+r.nid || 2, mx);
+  return o;
+}
+function load(){ try{ var r = JSON.parse(localStorage.getItem(KEY) || "null"); if(r) S = sane(r); }catch(e){} }
+function nextId(){ return S.nid++; }
+function person(){ for(var i = 0; i < S.people.length; i++) if(S.people[i].id === S.pid) return S.people[i]; return S.people[0]; }
+function myMeds(){ return S.meds.filter(function(m){ return m.pid === S.pid; }); }
+function activeOn(m, k){
+  var d = pkey(k), st = pkey(m.start); if(!d || !st || d < st) return false;
+  if(m.course && diffD(st, d) >= m.course) return false;
+  if(Array.isArray(m.days) && m.days.length && m.days.indexOf(d.getDay()) < 0) return false;
+  return true;
+}
+function logDay(k){ if(!S.log[k]) S.log[k] = {}; return S.log[k]; }
+function dosesPerDay(m){ return Math.max(1, m.need ? 1 : m.slots.length); }
+function stockDays(m){ return m.stock === null ? null : Math.floor(m.stock / (m.units * dosesPerDay(m))); }
+function pruneLog(){ var cut = dkey(addD(new Date(), -120)); Object.keys(S.log).forEach(function(k){ if(k < cut) delete S.log[k]; }); }
+
+/* ---------- today ---------- */
+function setTaken(m, slot, k, on){
+  var L = logDay(k), key = m.id + "|" + slot;
+  if(on && !L[key]){ L[key] = nowT(); if(m.stock !== null) m.stock = Math.max(0, m.stock - m.units); }
+  else if(!on && L[key]){ delete L[key]; if(m.stock !== null) m.stock += m.units; }
+}
+function needTimes(m, k){ var v = (S.log[k] || {})[m.id + "|N"]; return Array.isArray(v) ? v : []; }
+function todayHtml(){
+  var k = view || todayK(), isToday = k === todayK(), L = S.log[k] || {}, meds = myMeds().filter(function(m){ return activeOn(m, k); });
+  var sched = meds.filter(function(m){ return !m.need && m.slots.length; }), need = meds.filter(function(m){ return m.need; });
+  var total = 0, got = 0;
+  var h = '';
+  if(S.people.length > 1) h += '<div class="field"><label for="pp">Showing the list for</label><select id="pp">' + S.people.map(function(p){ return '<option value="' + p.id + '"' + (p.id === S.pid ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div>';
+  h += '<div class="daynav"><button type="button" class="linkbtn" data-act="prev"' + (k <= dkey(addD(new Date(), -6)) ? " disabled" : "") + '>&lsaquo; Earlier</button><div class="dn"><b>' + (isToday ? "Today" : "Earlier day") + '</b><span>' + esc(dlong(k)) + '</span></div><button type="button" class="linkbtn" data-act="next"' + (isToday ? " disabled" : "") + '>Later &rsaquo;</button></div>';
+  var low = myMeds().filter(function(m){ var d = stockDays(m); return m.stock !== null && ((m.need && m.stock <= 3) || (!m.need && d <= 5)); });
+  var body = "";
+  SLOTS.forEach(function(sl){
+    var rows = sched.filter(function(m){ return m.slots.indexOf(sl) >= 0; }); if(!rows.length) return;
+    var late = isToday && nowT() > S.times[sl], done = rows.filter(function(m){ return L[m.id + "|" + sl]; }).length;
+    total += rows.length; got += done;
+    body += '<section class="card"><h2 class="sh"><span>' + sl + '</span><small>' + tfmt(S.times[sl]) + ' &middot; ' + done + ' of ' + rows.length + '</small></h2>';
+    rows.forEach(function(m){
+      var t = L[m.id + "|" + sl], cls = t ? " done" : late ? " late" : "";
+      body += '<button type="button" class="mrow' + cls + '" data-act="tick" data-m="' + m.id + '" data-s="' + sl + '" aria-pressed="' + (!!t) + '"><span><span class="nm">' + esc(m.name) + '</span><span class="ds">' + esc([m.dose, m.food, m.note].filter(Boolean).join(" - ")) + '</span></span><span class="st">' + (t ? "Taken " + tfmt(t) : late ? "Not taken yet" : "Tap when taken") + '</span></button>';
+    });
+    body += '</section>';
+  });
+  if(need.length){
+    body += '<section class="card"><h2 class="sh"><span>Only when needed</span></h2>';
+    need.forEach(function(m){
+      var ts = needTimes(m, k);
+      body += '<div class="mrow plain"><span><span class="nm">' + esc(m.name) + '</span><span class="ds">' + esc([m.dose, m.food, m.note].filter(Boolean).join(" - ")) + '</span><span class="ds">' + (ts.length ? "Taken " + ts.length + (ts.length > 1 ? " times: " : " time: ") + ts.map(tfmt).join(", ") : "Not taken today") + '</span></span><span class="two1"><button type="button" class="btn soft sm" data-act="needadd" data-m="' + m.id + '">Took one</button>' + (ts.length ? '<button type="button" class="linkbtn" data-act="needundo" data-m="' + m.id + '">Undo</button>' : "") + '</span></div>';
+    });
+    body += '</section>';
+  }
+  if(!meds.length) body += '<section class="card"><p class="hint">' + (myMeds().length ? "Nothing is due on this day." : "No medicines yet. Open the Medicines tab and add the first one.") + '</p>' + (myMeds().length ? "" : '<button type="button" class="btn primary" data-act="goadd">Add a medicine</button>') + '</section>';
+  if(total){
+    h += '<section class="card sumcard"><div class="big">' + got + ' of ' + total + ' taken</div><div class="bar"><i style="width:' + Math.round(got / total * 100) + '%"></i></div>' + (got === total ? '<p class="good">All done for ' + (isToday ? "today" : "this day") + '.</p>' : '<p class="hint">' + (total - got) + ' still to take.</p>') + '</section>';
+  }
+  if(low.length && isToday){
+    h += '<section class="card warn"><h2>Running low</h2>' + low.map(function(m){ var d = stockDays(m); return '<p>' + esc(m.name) + ': ' + (m.stock <= 0 ? "none left" : m.need ? "only " + fmtN(m.stock) + " left" : "about " + d + (d === 1 ? " day" : " days") + " left (" + fmtN(m.stock) + ")") + '</p>'; }).join("") + '</section>';
+  }
+  h += body;
+  h += '<p class="note">This is a personal checklist and does not give medical advice. Take medicines as your doctor advises.</p>';
+  if(total) h += '<button type="button" class="btn soft" data-act="cptoday">Copy this day as text</button>';
+  return h;
+}
+
+/* ---------- medicines ---------- */
+function blankForm(){ return { id:0, name:"", dose:"", units:"1", slots:["Morning"], need:false, food:"", dmode:"all", days:[], cmode:"on", course:"", start:todayK(), stock:"", note:"" }; }
+function formFrom(m){ return { id:m.id, name:m.name, dose:m.dose, units:String(m.units), slots:m.slots.slice(), need:m.need, food:m.food, dmode:m.days && m.days.length ? "some" : "all", days:(m.days || []).slice(), cmode:m.course ? "n" : "on", course:m.course ? String(m.course) : "", start:m.start, stock:m.stock === null ? "" : String(m.stock), note:m.note }; }
+function medFormHtml(){
+  var f = form, h = '<section class="card"><h2>' + (f.id ? "Edit medicine" : "Add a medicine") + '</h2>';
+  h += '<div class="field"><label for="m_name">Medicine name *</label><input type="text" id="m_name" data-f="name" value="' + esc(f.name) + '" maxlength="50" autocomplete="off"></div>';
+  h += '<div class="field"><label for="m_dose">Dose, as written by your doctor</label><input type="text" id="m_dose" data-f="dose" value="' + esc(f.dose) + '" maxlength="40" placeholder="For example: 1 tablet, 5 ml" autocomplete="off"></div>';
+  h += '<div class="field"><label>When do you take it?</label><label class="opt"><input type="checkbox" data-f="need"' + (f.need ? " checked" : "") + '>Only when needed (no fixed time)</label>';
+  if(!f.need){ h += '<div class="chips">' + SLOTS.map(function(s){ return '<button type="button" class="chip" data-act="fslot" data-v="' + s + '" aria-pressed="' + (f.slots.indexOf(s) >= 0) + '">' + s + ' ' + tfmt(S.times[s]) + '</button>'; }).join("") + '</div>'; }
+  h += '</div>';
+  h += '<div class="field"><label for="m_food">Food</label><select id="m_food" data-f="food">' + FOOD.map(function(o){ return '<option value="' + esc(o) + '"' + (f.food === o ? " selected" : "") + '>' + (o || "No note") + '</option>'; }).join("") + '</select></div>';
+  h += '<div class="field"><label for="m_dmode">Days</label><select id="m_dmode" data-f="dmode"><option value="all"' + (f.dmode === "all" ? " selected" : "") + '>Every day</option><option value="some"' + (f.dmode === "some" ? " selected" : "") + '>Only some days of the week</option></select>';
+  if(f.dmode === "some") h += '<div class="chips">' + DAYN.map(function(n, i){ return '<button type="button" class="chip" data-act="fday" data-v="' + i + '" aria-pressed="' + (f.days.indexOf(i) >= 0) + '">' + n + '</button>'; }).join("") + '</div>';
+  h += '</div>';
+  h += '<div class="field"><label for="m_cmode">How long?</label><select id="m_cmode" data-f="cmode"><option value="on"' + (f.cmode === "on" ? " selected" : "") + '>Ongoing, no end date</option><option value="n"' + (f.cmode === "n" ? " selected" : "") + '>For a number of days (a course)</option></select></div>';
+  if(f.cmode === "n") h += '<div class="two"><div class="field"><label for="m_course">Number of days</label><input type="text" inputmode="numeric" id="m_course" data-f="course" value="' + esc(f.course) + '" maxlength="3"></div><div class="field"><label for="m_start">Starting on</label><input type="date" id="m_start" data-f="start" value="' + esc(f.start) + '"></div></div>';
+  h += '<div class="two"><div class="field"><label for="m_units">Units per dose</label><input type="text" inputmode="decimal" id="m_units" data-f="units" value="' + esc(f.units) + '" maxlength="5"></div><div class="field"><label for="m_stock">How many are left? (optional)</label><input type="text" inputmode="decimal" id="m_stock" data-f="stock" value="' + esc(f.stock) + '" maxlength="6"></div></div>';
+  h += '<p class="hint">Units per dose is how many tablets or ml you use each time. It is used to count down what is left.</p>';
+  h += '<div class="field"><label for="m_note">Your own note (optional)</label><input type="text" id="m_note" data-f="note" value="' + esc(f.note) + '" maxlength="80" autocomplete="off"></div>';
+  h += '<div class="two"><button type="button" class="btn soft" data-act="fcancel">Cancel</button><button type="button" class="btn primary" data-act="fsave">Save</button></div></section>';
+  return h;
+}
+function medsHtml(){
+  if(form) return medFormHtml();
+  var ms = myMeds(), h = '<section class="card"><h2>Medicines for ' + esc(person().name) + '</h2>';
+  if(!ms.length) h += '<p class="hint">Nothing added yet.</p>';
+  ms.forEach(function(m){
+    var when = m.need ? "Only when needed" : m.slots.map(function(s){ return s + " " + tfmt(S.times[s]); }).join(", ") || "No time chosen";
+    var det = [m.dose, m.food].filter(Boolean).join(" - "), more = [];
+    if(Array.isArray(m.days) && m.days.length) more.push(m.days.map(function(d){ return DAYN[d]; }).join(" "));
+    if(m.course){ var left = m.course - diffD(pkey(m.start), new Date()); more.push(left > 0 ? "course: " + left + " days left" : "course finished"); }
+    if(m.stock !== null) more.push(fmtN(m.stock) + " left");
+    h += '<div class="saved"><div class="t">' + esc(m.name) + '</div><div class="m">' + esc(det) + '</div><div class="m">' + esc(when) + '</div>' + (more.length ? '<div class="m">' + esc(more.join(" - ")) + '</div>' : "") + (m.note ? '<div class="m">' + esc(m.note) + '</div>' : "") +
+      '<div class="acts"><button type="button" class="linkbtn" data-act="refill" data-m="' + m.id + '">Refill</button><button type="button" class="linkbtn" data-act="medit" data-m="' + m.id + '">Edit</button><button type="button" class="linkbtn' + (armed === "m" + m.id ? " armed" : "") + '" data-act="mdel" data-m="' + m.id + '">' + (armed === "m" + m.id ? "Tap again to confirm" : "Delete") + '</button></div></div>';
+  });
+  h += '</section><button type="button" class="btn primary" data-act="goadd">Add a medicine</button>';
+  return h;
+}
+
+/* ---------- history ---------- */
+function histHtml(){
+  var h = '<section class="card"><h2>Last 7 days for ' + esc(person().name) + '</h2>', any = false, streak = 0, counting = true;
+  for(var i = 0; i < 7; i++){
+    var k = dkey(addD(new Date(), -i)), L = S.log[k] || {}, exp = 0, got = 0;
+    myMeds().forEach(function(m){ if(m.need || !activeOn(m, k)) return; m.slots.forEach(function(s){ exp++; if(L[m.id + "|" + s]) got++; }); });
+    if(exp){ any = true; }
+    var full = exp > 0 && got === exp;
+    if(i === 0 && !full) { /* today may still be in progress */ }
+    else if(counting){ if(full) streak++; else if(exp) counting = false; }
+    h += '<div class="hrow"><div><b>' + (i === 0 ? "Today" : esc(dshort(k))) + '</b>' + (i === 0 ? '<span class="ds">' + esc(dshort(k)) + '</span>' : "") + '</div><div class="hv">' + (exp ? '<span>' + got + ' of ' + exp + ' taken</span><div class="bar sm"><i style="width:' + Math.round(got / exp * 100) + '%"></i></div>' : '<span class="ds">Nothing due</span>') + '</div></div>';
+  }
+  h += '</section>';
+  if(!any) return '<section class="card"><h2>History</h2><p class="hint">Add medicines and tick them off. Your last 7 days will show here.</p></section>';
+  return h + '<section class="card"><p><b>' + streak + '</b> ' + (streak === 1 ? "day" : "days") + ' in a row with every dose taken.</p></section>';
+}
+
+/* ---------- more ---------- */
+function apptHtml(){
+  var mine = S.appts.filter(function(a){ return a.pid === S.pid; }).sort(function(a, b){ return (a.date + a.time) < (b.date + b.time) ? -1 : 1; }), tk = todayK();
+  var h = '<section class="card"><h2>Appointments for ' + esc(person().name) + '</h2>';
+  if(!mine.length) h += '<p class="hint">No appointments added.</p>';
+  mine.forEach(function(a){
+    var n = diffD(new Date(), pkey(a.date)), when = n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 1 ? "In " + n + " days" : "Past";
+    h += '<div class="saved' + (a.date < tk ? " past" : "") + '"><div class="t">' + esc(a.title || "Appointment") + '</div><div class="m">' + esc(dshort(a.date)) + (a.time ? " at " + tfmt(a.time) : "") + ' &middot; ' + when + '</div>' + (a.place ? '<div class="m">' + esc(a.place) + '</div>' : "") + '<div class="acts"><button type="button" class="linkbtn' + (armed === "a" + a.id ? " armed" : "") + '" data-act="adel" data-a="' + a.id + '">' + (armed === "a" + a.id ? "Tap again to confirm" : "Delete") + '</button></div></div>';
+  });
+  if(apform){
+    h += '<div class="field"><label for="a_t">What is it? *</label><input type="text" id="a_t" data-g="title" value="' + esc(apform.title) + '" maxlength="60" placeholder="Doctor visit, blood test..." autocomplete="off"></div><div class="two"><div class="field"><label for="a_d">Date *</label><input type="date" id="a_d" data-g="date" value="' + esc(apform.date) + '"></div><div class="field"><label for="a_h">Time</label><input type="time" id="a_h" data-g="time" value="' + esc(apform.time) + '"></div></div><div class="field"><label for="a_p">Place (optional)</label><input type="text" id="a_p" data-g="place" value="' + esc(apform.place) + '" maxlength="80" autocomplete="off"></div><div class="two"><button type="button" class="btn soft" data-act="acancel">Cancel</button><button type="button" class="btn primary" data-act="asave">Save</button></div>';
+  } else h += '<button type="button" class="btn soft" data-act="aadd">Add an appointment</button>';
+  return h + '</section>';
+}
+function moreHtml(){
+  var h = apptHtml();
+  h += '<section class="card"><h2>Phone reminders</h2><p class="hint">A web page cannot ring an alarm by itself. This makes a calendar file with a daily alarm for each time of day. Open it once and your phone\'s calendar app will add the alarms.</p><button type="button" class="btn soft" data-act="ics">Download calendar reminders</button><p class="hint">Download it again after you change medicines or times.</p></section>';
+  h += '<section class="card"><h2>Time of day</h2><div class="two">' + SLOTS.map(function(s){ return '<div class="field"><label for="t_' + s + '">' + s + '</label><input type="time" id="t_' + s + '" data-t="' + s + '" value="' + esc(S.times[s]) + '"></div>'; }).join("") + '</div></section>';
+  h += '<section class="card"><h2>People</h2><p class="hint">One phone can keep lists for family members, such as a parent.</p>';
+  S.people.forEach(function(p){
+    h += '<div class="prow"><input type="text" data-p="' + p.id + '" value="' + esc(p.name) + '" maxlength="30" aria-label="Name">' + (S.people.length > 1 ? '<button type="button" class="linkbtn' + (armed === "p" + p.id ? " armed" : "") + '" data-act="pdel" data-p="' + p.id + '">' + (armed === "p" + p.id ? "Tap again to confirm" : "Remove") + '</button>' : "") + '</div>';
+  });
+  h += '<div class="prow"><input type="text" id="newp" maxlength="30" placeholder="Add a person" autocomplete="off"><button type="button" class="btn soft sm" data-act="padd">Add</button></div></section>';
+  h += '<section class="card"><h2>Share with a doctor or family</h2><button type="button" class="btn soft" data-act="cplist">Copy the medicine list as text</button></section>';
+  h += '<section class="card"><h2>Backup</h2><p class="hint">Your data is only on this phone. Copy the backup text and keep it somewhere safe, such as a note in WhatsApp saved messages.</p><button type="button" class="btn soft" data-act="bkshow">Show backup text</button>' + (backupText ? '<textarea id="bk" readonly>' + esc(backupText) + '</textarea><button type="button" class="btn soft" data-act="bkcopy">Copy backup text</button>' : "") +
+    '<div class="field"><label for="rs">Restore from backup text</label><textarea id="rs" placeholder="Paste backup text here"></textarea></div><button type="button" class="btn danger" data-act="bkrestore">Restore (replaces what is here)</button></section>';
+  h += '<p class="note">This is a personal checklist and does not give medical advice. It never suggests doses or checks for interactions.</p>';
+  return h;
+}
+
+/* ---------- exports ---------- */
+function slotMeds(sl){ return myMeds().filter(function(m){ return !m.need && m.slots.indexOf(sl) >= 0; }); }
+function listText(){
+  var t = ["Medicines - " + person().name], ms = myMeds();
+  ms.forEach(function(m){
+    t.push("", m.name + (m.dose ? " - " + m.dose : ""));
+    t.push("  " + (m.need ? "Only when needed" : m.slots.map(function(s){ return s + " " + tfmt(S.times[s]); }).join(", ")) + (m.food ? " (" + m.food.toLowerCase() + ")" : ""));
+    if(Array.isArray(m.days) && m.days.length) t.push("  Days: " + m.days.map(function(d){ return DAYN[d]; }).join(" "));
+    if(m.course) t.push("  Course: " + m.course + " days from " + dshort(m.start));
+    if(m.note) t.push("  Note: " + m.note);
+  });
+  var ap = S.appts.filter(function(a){ return a.pid === S.pid && a.date >= todayK(); }).sort(function(a, b){ return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+  if(ap.length){ t.push("", "Appointments"); ap.forEach(function(a){ t.push(dshort(a.date) + (a.time ? " " + tfmt(a.time) : "") + " - " + a.title + (a.place ? ", " + a.place : "")); }); }
+  return t.join("\n");
+}
+function dayText(){
+  var k = view || todayK(), L = S.log[k] || {}, t = [person().name + " - " + dlong(k)];
+  SLOTS.forEach(function(sl){
+    var rows = myMeds().filter(function(m){ return !m.need && activeOn(m, k) && m.slots.indexOf(sl) >= 0; }); if(!rows.length) return;
+    t.push("", sl + " (" + tfmt(S.times[sl]) + ")");
+    rows.forEach(function(m){ var x = L[m.id + "|" + sl]; t.push((x ? "[x] " : "[ ] ") + m.name + (m.dose ? " - " + m.dose : "") + (x ? " (taken " + tfmt(x) + ")" : "")); });
+  });
+  return t.join("\n");
+}
+function ics(){
+  function e(s){ return String(s).replace(/\\/g, "\\\\").replace(/[,;]/g, function(c){ return "\\" + c; }).replace(/\n/g, "\\n"); }
+  var d0 = todayK().replace(/-/g, ""), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SK Free Toolkit//Medicine//EN"], n = 0;
+  SLOTS.forEach(function(sl){
+    var ms = slotMeds(sl); if(!ms.length) return; n++;
+    var t = S.times[sl].replace(":", ""), d = ms.map(function(m){ return m.name + (m.dose ? " (" + m.dose + ")" : ""); }).join("; ");
+    var end = p2((+S.times[sl].slice(0, 2) + (+S.times[sl].slice(3) >= 45 ? 1 : 0)) % 24) + p2((+S.times[sl].slice(3) + 15) % 60);
+    L.push("BEGIN:VEVENT", "UID:med-" + S.pid + "-" + sl + "-" + Date.now() + "@skft", "DTSTAMP:" + d0 + "T000000Z", "DTSTART:" + d0 + "T" + t + "00", "DTEND:" + d0 + "T" + end + "00", "RRULE:FREQ=DAILY",
+      "SUMMARY:" + e("Medicines - " + sl + " (" + person().name + ")"), "DESCRIPTION:" + e(d), "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:" + e("Time for your " + sl.toLowerCase() + " medicines"), "END:VALARM", "END:VEVENT");
+  });
+  L.push("END:VCALENDAR");
+  return n ? L.join("\r\n") : "";
+}
+function download(blob, name){ var u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); setTimeout(function(){ URL.revokeObjectURL(u); l.remove(); }, 1500); }
+function copy(t){
+  function fb(){ var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("Copied"); }catch(e){ toast("Could not copy"); } ta.remove(); }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("Copied"); }, fb); else fb();
+}
+
+/* ---------- render ---------- */
+function render(){
+  var NAV = [["today","Today"],["meds","Medicines"],["hist","History"],["more","More"]];
+  $("#main").innerHTML = screen === "today" ? todayHtml() : screen === "meds" ? medsHtml() : screen === "hist" ? histHtml() : moreHtml();
+  $("#nav").innerHTML = NAV.map(function(n){ return '<button type="button" data-nav="' + n[0] + '"' + (screen === n[0] ? ' aria-current="page"' : "") + '>' + n[1] + '</button>'; }).join("");
+  $("#hSub").textContent = screen === "today" ? "Tick each medicine when you take it." : screen === "meds" ? "Your medicines and when to take them." : screen === "hist" ? "How the last week went." : "Appointments, reminders and backup.";
+}
+function arm(id, fn){
+  if(armed === id){ armed = null; fn(); return; }
+  armed = id; clearTimeout(armT); armT = setTimeout(function(){ armed = null; render(); }, 3000); render();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click", function(e){
+  var n = e.target.closest("[data-nav]");
+  if(n){ screen = n.dataset.nav; view = ""; form = null; apform = null; render(); window.scrollTo(0, 0); return; }
+  var b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
+  var act = b.dataset.act, m = b.dataset.m ? S.meds.filter(function(x){ return x.id === +b.dataset.m; })[0] : null;
+  if(act === "tick" && m){ var k = view || todayK(), on = !(S.log[k] && S.log[k][m.id + "|" + b.dataset.s]); setTaken(m, b.dataset.s, k, on); save(); render(); if(on) toast("Marked as taken"); }
+  else if(act === "needadd" && m){ var k2 = view || todayK(), L = logDay(k2), key = m.id + "|N"; if(!Array.isArray(L[key])) L[key] = []; L[key].push(nowT()); if(m.stock !== null) m.stock = Math.max(0, m.stock - m.units); save(); render(); }
+  else if(act === "needundo" && m){ var k3 = view || todayK(), L3 = S.log[k3] || {}, a3 = L3[m.id + "|N"]; if(Array.isArray(a3) && a3.length){ a3.pop(); if(!a3.length) delete L3[m.id + "|N"]; if(m.stock !== null) m.stock += m.units; save(); render(); } }
+  else if(act === "prev"){ var cur = pkey(view || todayK()); view = dkey(addD(cur, -1)); render(); }
+  else if(act === "next"){ var c2 = addD(pkey(view || todayK()), 1); view = dkey(c2) >= todayK() ? "" : dkey(c2); render(); }
+  else if(act === "cptoday"){ copy(dayText()); }
+  else if(act === "cplist"){ copy(listText()); }
+  else if(act === "goadd"){ screen = "meds"; form = blankForm(); render(); window.scrollTo(0, 0); }
+  else if(act === "medit" && m){ form = formFrom(m); render(); window.scrollTo(0, 0); }
+  else if(act === "refill" && m){ form = formFrom(m); render(); window.scrollTo(0, 0); toast("Update how many are left, then Save"); }
+  else if(act === "mdel" && m){ arm("m" + m.id, function(){ S.meds = S.meds.filter(function(x){ return x.id !== m.id; }); save(); render(); toast("Deleted"); }); }
+  else if(act === "fslot"){ var i = form.slots.indexOf(b.dataset.v); if(i >= 0) form.slots.splice(i, 1); else form.slots.push(b.dataset.v); b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); }
+  else if(act === "fday"){ var d = +b.dataset.v, j = form.days.indexOf(d); if(j >= 0) form.days.splice(j, 1); else form.days.push(d); b.setAttribute("aria-pressed", j < 0 ? "true" : "false"); }
+  else if(act === "fcancel"){ form = null; render(); }
+  else if(act === "fsave"){
+    var f = form, name = clean(f.name, 50);
+    if(!name){ toast("Please enter the medicine name."); return; }
+    if(!f.need && !f.slots.length){ toast("Choose a time of day, or tick Only when needed."); return; }
+    if(f.dmode === "some" && !f.days.length){ toast("Choose at least one day."); return; }
+    var course = null; if(f.cmode === "n"){ course = parseInt(f.course, 10); if(!(course > 0 && course <= 365)){ toast("Enter the number of days, 1 to 365."); return; } if(!pkey(f.start)){ toast("Choose the start date."); return; } }
+    var units = num(f.units); if(!units){ toast("Units per dose should be a number, such as 1 or 0.5."); return; }
+    var stock = String(f.stock).trim() === "" ? null : num(f.stock); if(String(f.stock).trim() !== "" && stock === null){ toast("How many are left should be a number."); return; }
+    var rec = { id:f.id || nextId(), pid:f.id ? (S.meds.filter(function(x){ return x.id === f.id; })[0] || { pid:S.pid }).pid : S.pid, name:name, dose:clean(f.dose, 40), units:units, slots:f.need ? [] : SLOTS.filter(function(s){ return f.slots.indexOf(s) >= 0; }), need:!!f.need, food:f.food, days:f.dmode === "some" ? f.days.slice().sort() : null, course:course, start:course ? f.start : (f.id ? f.start : todayK()), stock:stock, note:clean(f.note, 80) };
+    var ix = -1; S.meds.forEach(function(x, q){ if(x.id === rec.id) ix = q; });
+    if(ix >= 0) S.meds[ix] = rec; else S.meds.push(rec);
+    form = null; save(); render(); toast("Saved"); window.scrollTo(0, 0);
+  }
+  else if(act === "aadd"){ apform = { title:"", date:todayK(), time:"", place:"" }; render(); }
+  else if(act === "acancel"){ apform = null; render(); }
+  else if(act === "asave"){
+    if(!clean(apform.title, 60)){ toast("Please say what the appointment is."); return; }
+    if(!pkey(apform.date)){ toast("Choose the date."); return; }
+    S.appts.push({ id:nextId(), pid:S.pid, title:clean(apform.title, 60), date:apform.date, time:apform.time, place:clean(apform.place, 80) }); apform = null; save(); render(); toast("Saved");
+  }
+  else if(act === "adel"){ var aid = +b.dataset.a; arm("a" + aid, function(){ S.appts = S.appts.filter(function(x){ return x.id !== aid; }); save(); render(); toast("Deleted"); }); }
+  else if(act === "padd"){ var inp = $("#newp"), nm = clean(inp.value, 30); if(!nm){ toast("Type a name first."); return; } var id = nextId(); S.people.push({ id:id, name:nm }); S.pid = id; save(); render(); toast("Added " + nm); }
+  else if(act === "pdel"){ var pid = +b.dataset.p; arm("p" + pid, function(){ S.people = S.people.filter(function(x){ return x.id !== pid; }); S.meds = S.meds.filter(function(x){ return x.pid !== pid; }); S.appts = S.appts.filter(function(x){ return x.pid !== pid; }); if(S.pid === pid) S.pid = S.people[0].id; save(); render(); toast("Removed"); }); }
+  else if(act === "ics"){ var txt = ics(); if(!txt){ toast("Add medicines with a time of day first."); return; } download(new Blob([txt], { type:"text/calendar" }), "medicine-reminders.ics"); toast("Downloading the calendar file"); }
+  else if(act === "bkshow"){ backupText = JSON.stringify(S); render(); }
+  else if(act === "bkcopy"){ copy(backupText); }
+  else if(act === "bkrestore"){
+    var t = ($("#rs").value || "").trim(); if(!t){ toast("Paste the backup text first."); return; }
+    arm("restore", function(){ try{ var o = JSON.parse(t); if(!o || typeof o !== "object" || !Array.isArray(o.people)) throw 0; S = sane(o); backupText = ""; save(); render(); toast("Restored"); }catch(x){ toast("That is not a valid backup."); } });
+  }
+});
+document.addEventListener("input", function(e){
+  var el = e.target;
+  if(el.dataset.f && form){ form[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; }
+  else if(el.dataset.g && apform){ apform[el.dataset.g] = el.value; }
+  else if(el.dataset.p){ var p = S.people.filter(function(x){ return x.id === +el.dataset.p; })[0]; if(p){ p.name = clean(el.value, 30) || p.name; save(); } }
+  else if(el.dataset.t && /^\d{2}:\d{2}$/.test(el.value)){ S.times[el.dataset.t] = el.value; save(); }
+});
+document.addEventListener("change", function(e){
+  var el = e.target;
+  if(el.id === "pp"){ S.pid = +el.value; save(); render(); }
+  else if(el.dataset.f && form){ form[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; if(el.dataset.f === "need" || el.dataset.f === "dmode" || el.dataset.f === "cmode") render(); }
+});
+
+load(); pruneLog(); render();
+})();
+
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timetable - SK Free Toolkit</title>
+<style>
+:root{--ground:#f4f3f8;--surface:#fff;--sunken:#eceaf4;--ink:#19171f;--ink-2:#4b4757;--line:#e3e0ec;--accent:#4f46e5;--accent-soft:#eceafe;--accent-ink:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ground:#131219;--surface:#1c1a25;--sunken:#262433;--ink:#f1eff7;--ink-2:#c3bfd1;--line:#32303f;--accent:#8b84ff;--accent-soft:#2a2750;--accent-ink:#14121f;color-scheme:dark}}
+:root[data-theme=dark]{--ground:#131219;--surface:#1c1a25;--sunken:#262433;--ink:#f1eff7;--ink-2:#c3bfd1;--line:#32303f;--accent:#8b84ff;--accent-soft:#2a2750;--accent-ink:#14121f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:16px;max-width:480px;background:var(--ground);color:var(--ink);font:18px/1.4 system-ui,sans-serif}
+a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--accent);text-decoration:none;font-weight:600}
+h1{font-size:2rem;margin:16px 0}
+h2{font-size:1.25rem;margin:24px 0 8px}
+form{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+label{display:block;margin-bottom:12px;color:var(--ink-2);font-weight:600}
+input,select,button{font:inherit;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);padding:8px 12px;background:var(--sunken);color:var(--ink)}
+label input,label select{display:block;margin-top:4px}
+button{cursor:pointer;font-weight:600}
+form button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}
+.time{display:block;color:var(--ink-2);font-size:1rem}
+li button{width:auto;flex:none}
+.empty{color:var(--ink-2)}
+#error,#status{color:var(--ink);font-weight:600}
+:root{--sub-blue:#cfe0ff;--sub-green:#cdeed2;--sub-red:#ffd5d5;--sub-orange:#ffdfc2;--sub-purple:#e8d9fb;--sub-pink:#fbd6ea;--sub-teal:#c5ecec;--sub-yellow:#f8ecb0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sub-blue:#1f3a6e;--sub-green:#1e4d2b;--sub-red:#6a2830;--sub-orange:#66401a;--sub-purple:#45306b;--sub-pink:#642a4f;--sub-teal:#15494c;--sub-yellow:#54490f}}
+:root[data-theme=dark]{--sub-blue:#1f3a6e;--sub-green:#1e4d2b;--sub-red:#6a2830;--sub-orange:#66401a;--sub-purple:#45306b;--sub-pink:#642a4f;--sub-teal:#15494c;--sub-yellow:#54490f}
+li.now{border:3px solid var(--accent)}
+.badge{display:inline-block;margin-left:8px;padding:0 8px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:.85rem;font-weight:700}
+.next{font-weight:700}
+li .time,li.brk{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+caption{display:none}
+th,td{border:1px solid var(--line);padding:3px;vertical-align:top;background:var(--surface);overflow-wrap:anywhere}
+thead th,tbody th{padding:6px 4px}
+tbody th{position:sticky;left:0}
+td{min-width:84px}
+tr.brk th,tr.brk td{background:var(--sunken);color:var(--ink-2)}
+td button{display:block;min-height:48px;padding:4px;border-radius:8px;text-align:left;line-height:1.25;color:var(--ink)}
+td button+button{margin-top:3px}
+td small{display:block;font-weight:400}
+.check{display:flex;align-items:center;gap:8px;min-height:48px;margin:0}
+input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--accent)}
+label.check input{display:inline-block;margin:0}
+fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:0 16px}
+legend{color:var(--ink-2);font-weight:600;padding:0}
+form button+button{margin-top:8px}
+form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--line)}
+[hidden]{display:none!important}
+.actions{display:grid;gap:8px;margin-top:8px}
+@media print{
+  @page{size:landscape;margin:10mm}
+  :root{--surface:#fff!important;--sunken:#e6e6e6!important;--ink:#000!important;--ink-2:#333!important;--line:#999!important;--sub-blue:#cfe0ff!important;--sub-green:#cdeed2!important;--sub-red:#ffd5d5!important;--sub-orange:#ffdfc2!important;--sub-purple:#e8d9fb!important;--sub-pink:#fbd6ea!important;--sub-teal:#c5ecec!important;--sub-yellow:#f8ecb0!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{max-width:none;padding:0;background:#fff;color:#000}
+  body>*:not(#week),#week>*:not(.scroll){display:none!important}
+  .scroll{overflow:visible}
+  table{table-layout:fixed;font-size:11px}
+  caption{display:table-caption;font-size:20px;font-weight:700;padding-bottom:8px}
+  th,td{min-width:0}
+  tbody th{position:static}
+  td button{min-height:0;border:0;opacity:1}
+}
+</style>
+</head>
+<body>
+<a href="../">SK Free Toolkit</a>
+<h1>Timetable</h1>
+
+<div id="list"></div>
+
+<section id="week">
+  <h2>Week</h2>
+  <p class="empty" id="hint"></p>
+  <div class="scroll" id="grid"></div>
+  <label class="check"><input id="sunday" type="checkbox">Show Sunday</label>
+  <div class="actions">
+    <button type="button" id="print">Print</button>
+    <button type="button" id="picture">Save as picture</button>
+    <button type="button" id="share" hidden>Share picture</button>
+  </div>
+</section>
+
+<h2 id="formTitle">Add a period</h2>
+<form id="form">
+  <label>Day<select id="day"></select></label>
+  <label>Start time<input id="time" type="time" required></label>
+  <label>End time<input id="end" type="time" required></label>
+  <label>Subject or activity<input id="subject" type="text" maxlength="100" required autocomplete="off"></label>
+  <label>Teacher or room (optional)<input id="who" type="text" maxlength="100" autocomplete="off"></label>
+  <label class="check"><input id="brk" type="checkbox">Break or lunch</label>
+  <button type="submit" id="submit">Add entry</button>
+  <button type="button" id="remove" class="plain" hidden>Delete this period</button>
+  <button type="button" id="cancel" class="plain" hidden>Cancel</button>
+</form>
+<p id="error" role="alert"></p>
+
+<h2>Copy a day</h2>
+<form id="copyForm">
+  <label>Copy from<select id="from"></select></label>
+  <fieldset id="to"><legend>Copy to</legend></fieldset>
+  <button type="submit">Copy day</button>
+</form>
+
+<h2>Backup</h2>
+<div class="actions">
+  <button type="button" id="backup">Back up</button>
+  <button type="button" id="restore">Restore from backup</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</div>
+<p id="status" role="status"></p>
+
+<script>
+(function(){
+  var KEY = "skft-timetable";
+  var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var form = document.getElementById("form");
+  var daySel = document.getElementById("day");
+  var timeIn = document.getElementById("time");
+  var subjectIn = document.getElementById("subject");
+  var list = document.getElementById("list");
+  var error = document.getElementById("error");
+  var shownDay = new Date().getDay();
+  var SUNDAY_KEY = "skft-timetable-sunday";
+  var WEEK = [1,2,3,4,5,6,0];
+  var endIn = document.getElementById("end");
+  var whoIn = document.getElementById("who");
+  var brkIn = document.getElementById("brk");
+  var fromSel = document.getElementById("from");
+  var toBox = document.getElementById("to");
+  var sundayIn = document.getElementById("sunday");
+  var status = document.getElementById("status");
+  var editing = null;
+  var shownState = "";
+
+  WEEK.forEach(function(d){
+    [daySel, fromSel].forEach(function(sel){
+      var o = document.createElement("option");
+      o.value = d;
+      o.textContent = DAYS[d];
+      sel.appendChild(o);
+    });
+    var label = document.createElement("label");
+    label.className = "check";
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = d;
+    label.appendChild(box);
+    label.appendChild(document.createTextNode(DAYS[d].slice(0, 3)));
+    toBox.appendChild(label);
+  });
+  daySel.value = shownDay;
+  fromSel.value = 1;
+
+  function load(){
+    try {
+      var data = JSON.parse(localStorage.getItem(KEY));
+      if (!Array.isArray(data)) return [];
+      return data.filter(function(e){
+        return e && DAYS[e.day] && typeof e.time === "string" && typeof e.subject === "string";
+      });
+    } catch (err) { return []; }
+  }
+
+  var entries = load();
+
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      error.textContent = "";
+    } catch (err) {
+      error.textContent = "Could not save. Changes will be lost when you close this page.";
+    }
+  }
+
+  function el(tag, text, cls){
+    var n = document.createElement(tag);
+    if (text) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function isBreak(e){
+    return e.brk === true || /^((short|tea|lunch|snack|morning|afternoon) )?(break|lunch|recess|interval)( time| break)?$/i.test(e.subject.trim());
+  }
+
+  // Known subjects have fixed colours; any other name always gets the same one from its spelling.
+  function colour(subject){
+    var s = subject.trim().toLowerCase();
+    var known = [
+      [/\bmath/, "blue"], [/computer|\bict\b|coding/, "teal"],
+      [/social|history|geography|civics/, "yellow"], [/science|physics|chemistry|biology/, "green"],
+      [/english/, "red"], [/hindi|language|french|spanish|sanskrit|telugu|tamil/, "orange"],
+      [/\bart\b|drawing|music|dance|craft/, "purple"], [/\bpe\b|\bp\.e|sport|games|\bgym\b|yoga|physical/, "pink"]
+    ];
+    for (var i = 0; i < known.length; i++) if (known[i][0].test(s)) return known[i][1];
+    var h = 0;
+    for (var j = 0; j < s.length; j++) h = (h * 31 + s.charCodeAt(j)) >>> 0;
+    return ["red","orange","purple","pink","teal","yellow"][h % 6];
+  }
+
+  function fill(e){ return isBreak(e) ? "--sunken" : "--sub-" + colour(e.subject); }
+
+  function endOf(e){ return typeof e.end === "string" ? e.end : ""; }
+  function whoOf(e){ return typeof e.who === "string" ? e.who : ""; }
+  function span(e){ return e.time + (endOf(e) ? " – " + endOf(e) : ""); }
+
+  function dayItems(d){
+    return entries.filter(function(e){ return Number(e.day) === d; })
+      .sort(function(a,b){ return a.time.localeCompare(b.time) || endOf(a).localeCompare(endOf(b)); });
+  }
+
+  function minutes(t){
+    var p = t.split(":");
+    return Number(p[0]) * 60 + Number(p[1]);
+  }
+
+  function nowState(){
+    var date = new Date();
+    var now = date.getHours() * 60 + date.getMinutes();
+    var items = dayItems(date.getDay());
+    var later = function(t){ return items.filter(function(e){ return minutes(e.time) > t; })[0]; };
+    var current = items.filter(function(e){
+      var start = minutes(e.time);
+      // Entries saved without an end time last until the next one starts, or one hour.
+      var after = later(start);
+      var end = endOf(e) ? minutes(endOf(e)) : after ? minutes(after.time) : start + 60;
+      return start <= now && now < end;
+    });
+    return {day: date.getDay(), items: items, current: current, next: later(now)};
+  }
+
+  function signature(s){
+    return s.day + "|" + s.current.map(function(e){ return s.items.indexOf(e); }) + "|" + s.items.indexOf(s.next);
+  }
+
+  function remove(entry){
+    if (!confirm("Delete " + entry.subject + "?")) return;
+    entries.splice(entries.indexOf(entry), 1);
+    if (editing === entry) stopEditing();
+    save();
+    render();
+  }
+
+  function renderToday(){
+    var s = nowState();
+    shownDay = s.day;
+    shownState = signature(s);
+    list.textContent = "";
+    var section = el("section", "", "today");
+    section.appendChild(el("h2", "Today (" + DAYS[s.day] + ")"));
+    if (!s.items.length) section.appendChild(el("p", "No entries for today.", "empty"));
+    else section.appendChild(el("p", s.next ? "Next: " + s.next.subject + " at " + s.next.time : "Nothing else later today.", "next"));
+
+    var ul = el("ul");
+    s.items.forEach(function(entry){
+      var current = s.current.indexOf(entry) !== -1;
+      var li = el("li", "", (isBreak(entry) ? "brk" : "") + (current ? " now" : ""));
+      li.style.background = "var(" + fill(entry) + ")";
+      if (current) li.setAttribute("aria-current", "time");
+      var info = el("div", "", "info");
+      var time = el("span", span(entry), "time");
+      if (current) time.appendChild(el("span", "Now", "badge"));
+      info.appendChild(time);
+      info.appendChild(el("strong", entry.subject));
+      if (whoOf(entry)) info.appendChild(el("span", whoOf(entry), "time"));
+      var del = el("button", "Delete");
+      del.type = "button";
+      del.setAttribute("aria-label", "Delete " + entry.subject + ", " + DAYS[s.day] + " " + entry.time);
+      del.addEventListener("click", function(){ remove(entry); });
+      li.appendChild(info);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    section.appendChild(ul);
+    list.appendChild(section);
+  }
+
+  function showSunday(){
+    var pref = null;
+    try { pref = localStorage.getItem(SUNDAY_KEY); } catch (err) {}
+    return pref === null ? dayItems(0).length > 0 : pref === "1";
+  }
+
+  function setSunday(on){
+    try { localStorage.setItem(SUNDAY_KEY, on ? "1" : "0"); } catch (err) {}
+  }
+
+  function weekData(){
+    var days = showSunday() ? WEEK : WEEK.slice(0, 6);
+    var shown = entries.filter(function(e){ return days.indexOf(Number(e.day)) !== -1; });
+    var times = shown.map(function(e){ return e.time; })
+      .filter(function(t, i, all){ return all.indexOf(t) === i; }).sort();
+    return {days: days, rows: times.map(function(t){
+      var inRow = shown.filter(function(e){ return e.time === t; });
+      var sameEnd = inRow.every(function(e){ return endOf(e) === endOf(inRow[0]); });
+      return {
+        label: t + (sameEnd && endOf(inRow[0]) ? " – " + endOf(inRow[0]) : ""),
+        sameEnd: sameEnd,
+        brk: inRow.every(isBreak),
+        cells: days.map(function(d){ return dayItems(d).filter(function(e){ return e.time === t; }); })
+      };
+    })};
+  }
+
+  function renderWeek(){
+    var data = weekData();
+    var grid = document.getElementById("grid");
+    sundayIn.checked = data.days.length === 7;
+    document.getElementById("hint").textContent = data.rows.length ? "Tap a period to change it." : "Add a period below to fill the week.";
+    grid.textContent = "";
+    var table = el("table");
+    table.appendChild(el("caption", "Timetable"));
+    var head = el("tr");
+    head.appendChild(el("th", "Time"));
+    data.days.forEach(function(d){
+      var th = el("th", DAYS[d].slice(0, 3));
+      th.scope = "col";
+      head.appendChild(th);
+    });
+    table.appendChild(el("thead")).appendChild(head);
+    var body = table.appendChild(el("tbody"));
+    data.rows.forEach(function(row){
+      var tr = el("tr", "", row.brk ? "brk" : "");
+      var th = el("th", row.label);
+      th.scope = "row";
+      tr.appendChild(th);
+      row.cells.forEach(function(cell, i){
+        var td = el("td");
+        cell.forEach(function(entry){
+          var b = el("button");
+          b.type = "button";
+          b.style.background = "var(" + fill(entry) + ")";
+          b.appendChild(el("span", entry.subject));
+          if (whoOf(entry)) b.appendChild(el("small", whoOf(entry)));
+          if (!row.sameEnd && endOf(entry)) b.appendChild(el("small", "to " + endOf(entry)));
+          b.setAttribute("aria-label", "Edit " + entry.subject + ", " + DAYS[data.days[i]] + " " + span(entry));
+          b.addEventListener("click", function(){ startEditing(entry); });
+          td.appendChild(b);
+        });
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    grid.appendChild(table);
+  }
+
+  function render(){
+    renderToday();
+    renderWeek();
+  }
+
+  function setMode(entry){
+    editing = entry;
+    document.getElementById("formTitle").textContent = entry ? "Change period" : "Add a period";
+    document.getElementById("submit").textContent = entry ? "Save changes" : "Add entry";
+    document.getElementById("remove").hidden = !entry;
+    document.getElementById("cancel").hidden = !entry;
+    endIn.required = !entry || !!endOf(entry);
+  }
+
+  function clearFields(){
+    subjectIn.value = timeIn.value = endIn.value = whoIn.value = "";
+    brkIn.checked = false;
+  }
+
+  function startEditing(entry){
+    setMode(entry);
+    daySel.value = Number(entry.day);
+    timeIn.value = entry.time;
+    endIn.value = endOf(entry);
+    subjectIn.value = entry.subject;
+    whoIn.value = whoOf(entry);
+    brkIn.checked = isBreak(entry);
+    document.getElementById("formTitle").scrollIntoView();
+  }
+
+  function stopEditing(){
+    if (!editing) return;
+    setMode(null);
+    clearFields();
+  }
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var subject = subjectIn.value.trim();
+    if (!subject || !timeIn.value || (endIn.required && !endIn.value)) {
+      error.textContent = "Enter the start and end times and a subject.";
+      return;
+    }
+    if (endIn.value && endIn.value <= timeIn.value) {
+      error.textContent = "The end time must be after the start time.";
+      return;
+    }
+    var entry = editing || {};
+    entry.day = Number(daySel.value);
+    entry.time = timeIn.value;
+    entry.subject = subject;
+    if (endIn.value) entry.end = endIn.value; else delete entry.end;
+    if (whoIn.value.trim()) entry.who = whoIn.value.trim(); else delete entry.who;
+    if (brkIn.checked) entry.brk = true; else delete entry.brk;
+    if (!editing) entries.push(entry);
+    if (entry.day === 0) setSunday(true);
+    setMode(null);
+    clearFields();
+    save();
+    render();
+  });
+
+  document.getElementById("remove").addEventListener("click", function(){ remove(editing); });
+  document.getElementById("cancel").addEventListener("click", stopEditing);
+
+  document.getElementById("copyForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var from = Number(fromSel.value);
+    var source = dayItems(from);
+    var targets = Array.prototype.filter.call(toBox.querySelectorAll("input"), function(box){
+      return box.checked && Number(box.value) !== from;
+    }).map(function(box){ return Number(box.value); });
+    if (!source.length) { alert(DAYS[from] + " has no periods to copy."); return; }
+    if (!targets.length) { alert("Choose at least one other day to copy to."); return; }
+    var used = targets.filter(function(d){ return dayItems(d).length; });
+    if (used.length && !confirm("Replace the periods on " + used.map(function(d){ return DAYS[d]; }).join(", ") + "?")) return;
+    stopEditing();
+    entries = entries.filter(function(e){ return targets.indexOf(Number(e.day)) === -1; });
+    targets.forEach(function(d){
+      source.forEach(function(e){
+        var copy = JSON.parse(JSON.stringify(e));
+        copy.day = d;
+        entries.push(copy);
+      });
+    });
+    if (targets.indexOf(0) !== -1) setSunday(true);
+    save();
+    render();
+    Array.prototype.forEach.call(toBox.querySelectorAll("input"), function(box){ box.checked = false; });
+    alert(DAYS[from] + " copied.");
+  });
+
+  sundayIn.addEventListener("change", function(){
+    setSunday(sundayIn.checked);
+    renderWeek();
+  });
+
+  function drawPicture(){
+    var data = weekData();
+    var css = getComputedStyle(document.documentElement);
+    var v = function(name){ return css.getPropertyValue(name).trim(); };
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    var timeW = 130, colW = 150, pad = 8, lineH = 20, top = 60;
+    var font = "16px system-ui,sans-serif", bold = "bold " + font;
+
+    function wrap(text, width){
+      var lines = [], line = "";
+      text.split(/\s+/).forEach(function(word){
+        var joined = line ? line + " " + word : word;
+        if (ctx.measureText(joined).width <= width) { line = joined; return; }
+        if (line) lines.push(line);
+        line = "";
+        Array.from(word).forEach(function(ch){
+          if (line && ctx.measureText(line + ch).width > width) { lines.push(line); line = ""; }
+          line += ch;
+        });
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    ctx.font = bold;
+    var rows = data.rows.map(function(row){
+      var cells = row.cells.map(function(cell){
+        return cell.map(function(e){
+          var text = wrap(e.subject, colW - pad * 2);
+          if (whoOf(e)) text = text.concat(wrap(whoOf(e), colW - pad * 2));
+          if (!row.sameEnd && endOf(e)) text.push("to " + endOf(e));
+          return {entry: e, lines: text};
+        });
+      });
+      var height = Math.max.apply(null, cells.map(function(cell){
+        return cell.reduce(function(sum, block){ return sum + block.lines.length * lineH + pad * 2; }, 0);
+      }).concat(lineH + pad * 2));
+      return {row: row, cells: cells, height: height};
+    });
+
+    var width = timeW + colW * data.days.length;
+    var height = top + 36 + rows.reduce(function(sum, r){ return sum + r.height; }, 0);
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    ctx.scale(2, 2);
+    ctx.textBaseline = "top";
+
+    function box(x, y, w, h, name){
+      ctx.fillStyle = v(name);
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = v("--line");
+      ctx.strokeRect(x, y, w, h);
+    }
+    function write(lines, x, y){
+      ctx.fillStyle = v("--ink");
+      lines.forEach(function(line, i){ ctx.fillText(line, x + pad, y + pad + i * lineH); });
+    }
+
+    box(0, 0, width, height, "--surface");
+    ctx.font = "bold 28px system-ui,sans-serif";
+    write(["Timetable"], 4, 8);
+    ctx.font = bold;
+    box(0, top, timeW, 36, "--surface");
+    write(["Time"], 0, top);
+    data.days.forEach(function(d, i){
+      box(timeW + i * colW, top, colW, 36, "--surface");
+      write([DAYS[d]], timeW + i * colW, top);
+    });
+    var y = top + 36;
+    rows.forEach(function(r){
+      var back = r.row.brk ? "--sunken" : "--surface";
+      box(0, y, timeW, r.height, back);
+      write([r.row.label], 0, y);
+      r.cells.forEach(function(cell, i){
+        var x = timeW + i * colW, cy = y;
+        box(x, y, colW, r.height, back);
+        cell.forEach(function(block){
+          var h = cell.length === 1 ? r.height : block.lines.length * lineH + pad * 2;
+          box(x, cy, colW, h, fill(block.entry));
+          write(block.lines, x, cy);
+          cy += h;
+        });
+      });
+      y += r.height;
+    });
+    return canvas;
+  }
+
+  function download(blob, name){
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+  }
+
+  function withPicture(use){
+    if (!weekData().rows.length) { alert("Add a period first."); return; }
+    drawPicture().toBlob(function(blob){
+      if (blob) use(blob); else alert("Could not make the picture.");
+    }, "image/png");
+  }
+
+  document.getElementById("print").addEventListener("click", function(){ window.print(); });
+  document.getElementById("picture").addEventListener("click", function(){
+    withPicture(function(blob){ download(blob, "timetable.png"); });
+  });
+
+  var shareBtn = document.getElementById("share");
+  try {
+    shareBtn.hidden = !(navigator.canShare && navigator.canShare({files: [new File([""], "timetable.png", {type: "image/png"})]}));
+  } catch (err) {}
+  shareBtn.addEventListener("click", function(){
+    withPicture(function(blob){
+      navigator.share({files: [new File([blob], "timetable.png", {type: "image/png"})]}).catch(function(err){
+        if (err.name !== "AbortError") download(blob, "timetable.png");
+      });
+    });
+  });
+
+  document.getElementById("backup").addEventListener("click", function(){
+    download(new Blob([JSON.stringify(entries)], {type: "application/json"}), "timetable-backup.json");
+    status.textContent = "Backup file created.";
+  });
+
+  var fileIn = document.getElementById("file");
+  document.getElementById("restore").addEventListener("click", function(){ fileIn.click(); });
+  fileIn.addEventListener("change", function(){
+    var file = fileIn.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data = null;
+      try { data = JSON.parse(reader.result); } catch (err) {}
+      var time = /^([01]\d|2[0-3]):[0-5]\d$/;
+      var valid = Array.isArray(data) && data.every(function(e){
+        return e && WEEK.indexOf(Number(e.day)) !== -1 && time.test(e.time) && typeof e.subject === "string" &&
+          (e.end === undefined || time.test(e.end));
+      });
+      if (!valid) { status.textContent = "That file is not a timetable backup."; return; }
+      if (entries.length && !confirm("Replace your timetable with this backup?")) return;
+      stopEditing();
+      entries = data;
+      if (dayItems(0).length) setSunday(true);
+      status.textContent = "Timetable restored.";
+      save();
+      render();
+    };
+    reader.onerror = function(){ status.textContent = "Could not read that file."; };
+    reader.readAsText(file);
+    fileIn.value = "";
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) renderToday();
+  });
+
+  setInterval(function(){
+    if (signature(nowState()) !== shownState) renderToday();
+  }, 15000);
+
+  window.addEventListener("storage", function(ev){
+    if (ev.key === KEY) { stopEditing(); entries = load(); render(); }
+    if (ev.key === SUNDAY_KEY) renderWeek();
+  });
+
+  render();
+})();
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>

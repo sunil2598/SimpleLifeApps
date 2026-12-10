@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SK Toolkit">
+<title>Get-together Planner - SK Free Toolkit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: one calm column. Calculate / History / Settings in a text-only bottom bar. */
+  :root{
+    color-scheme: light;
+    --ground:#f4f3f8; --surface:#ffffff; --sunken:#eceaf4;
+    --ink:#19171f; --ink-2:#4b4757; --ink-3:#6b6780; --line:#e3e0ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafe;
+    --c-under:#2563eb; --c-ok:#0f9d63; --c-over:#b76a08; --c-obese:#c62f3d;
+    --warn-soft:#fdf2df; --bad:#c62f3d;
+    --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+      --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+      --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+      --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+      --warn-soft:#3a2f17; --bad:#ff7a85;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+    --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+    --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+    --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+    --warn-soft:#3a2f17; --bad:#ff7a85;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5}
+  .app{max-width:38rem;margin:0 auto;padding:14px 18px 7.5rem}
+  h1{font-size:1.9rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  h2{font-size:1.1rem;font-weight:800;margin:0 0 12px}
+  p{margin:0}
+  .sub{color:var(--ink-2)}
+  .homelink{display:inline-flex;align-items:center;min-height:2.6rem;margin:0 0 4px -4px;padding:0 12px 0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.95rem;text-decoration:none}
+  .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{margin:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
+  input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.soft{background:var(--accent-soft);color:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+  .btn.danger.armed{background:var(--bad);color:var(--surface)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--ink-3);font-size:.9rem}
+  .err{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  /* settings */
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  legend{font-weight:800;font-size:1.1rem;padding:0;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:3rem;padding:8px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .opt input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
+  /* bottom bar */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
+  .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+  input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+  input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
+  input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
+  .linkbtn.armed{color:var(--bad)}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .irow{display:grid;grid-template-columns:1fr 6.5rem auto;gap:8px;align-items:center}
+  .item{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0;padding-top:0}
+  .nav-in{grid-template-columns:repeat(2,1fr)}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .steps button{font:inherit;font-weight:700;font-size:.8rem;border:0;border-radius:10px;min-height:2.4rem;background:var(--sunken);color:var(--ink-3);cursor:pointer;padding:0 2px}
+  .steps button.on{background:var(--accent);color:var(--accent-ink)}
+  .steps button.done{background:var(--accent-soft);color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:inherit;font-weight:700;font-size:.9rem;min-height:2.6rem;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .sw{width:2.8rem;height:2.8rem;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two .btn{font-size:1rem}
+  textarea.plain{font-family:var(--font);font-size:1rem;font-weight:500;min-height:8rem;line-height:1.45;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;background:var(--surface);color:var(--ink)}
+  textarea.plain:focus{border-color:var(--accent);outline:none}
+  .note{background:var(--sunken);border-radius:14px;padding:12px 14px;color:var(--ink-2);font-size:.92rem}
+  .okbox{background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 14px;font-weight:800}
+  .pthumb{width:4.5rem;height:4.5rem;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+  .prow2{display:flex;align-items:center;gap:14px}
+  input[type=file]{font:inherit;font-size:.95rem;max-width:100%}
+</style>
+<style>
+  .nav-in{grid-template-columns:repeat(5,1fr)}
+  .nav button{font-size:.88rem}
+  .linkbtn.left{text-align:left;padding-left:0}
+  .big2{font-size:1.6rem;font-weight:800;margin:0}
+  .bar{height:.7rem;background:var(--sunken);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--c-ok);border-radius:99px}
+  .good{color:var(--c-ok);font-weight:800}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  input[type=date]{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+  .saved{display:flex;flex-direction:column;gap:4px;padding-top:14px;border-top:1px solid var(--line)}
+  .saved:first-of-type{border-top:0;padding-top:0}
+  .saved .t{font-weight:800;font-size:1.2rem}
+  .saved .m{color:var(--ink-2);font-size:.95rem}
+  .acts{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+  .btn.sm{min-height:2.6rem;font-size:.95rem;width:auto;padding:0 18px}
+  .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-weight:700}
+  .srow:first-of-type{border-top:0}
+  .srow small{font-weight:500;color:var(--ink-3)}
+  .sb{display:flex;align-items:center;gap:8px;flex:none}
+  .dish .dh{display:grid;grid-template-columns:1fr;gap:8px}
+  .dish .dn{font-weight:800;font-size:1.2rem}
+  .ing{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line);align-items:center}
+  .ing .in{grid-column:1/-1}
+  .ing select{font-size:.95rem;padding:9px 8px}
+  .ing input[type=text]{font-size:1rem;padding:9px 12px}
+  .ing .linkbtn{grid-column:1/-1;text-align:right}
+  .ing.mute{opacity:.55}
+  .ing select:nth-of-type(2){grid-column:1/-1}
+  .shop{display:flex;flex-direction:column;gap:2px}
+  .srow2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;min-height:3.8rem;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;width:100%;cursor:pointer}
+  .srow2 .nm{font-weight:800;font-size:1.1rem;overflow-wrap:anywhere}
+  .srow2 .q{font-weight:800;color:var(--ink-2);white-space:nowrap}
+  .shop.got .srow2{border-color:var(--c-ok);background:color-mix(in srgb,var(--c-ok) 13%,var(--surface))}
+  .shop.got .srow2 .nm{text-decoration:line-through;color:var(--ink-2)}
+  .shop.got .srow2 .q{color:var(--c-ok)}
+  .shop.hv .srow2{opacity:.55}
+  .sact{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+  .edit{display:flex;align-items:center;gap:10px;padding:6px 0}
+  .edit input{max-width:7rem;font-size:1.1rem;padding:9px 12px}
+  details summary{font-weight:700;color:var(--accent);cursor:pointer;min-height:2.6rem;display:flex;align-items:center}
+  .section-gap{margin-top:8px}
+  @media print{.np,.nav,.homelink,.btn,.toast,header .sub{display:none!important}body{background:#fff}.app{padding:0}.card{border:0;padding:8px 0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="homelink" href="../">&lsaquo; SK Free Toolkit</a>
+    <h1>Get-together Planner</h1>
+    <p class="sub" id="hSub">Who is coming and what is the occasion?</p>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div class="nav-in" id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Starter dishes: per-person amounts for ONE adult portion. These are rough guides and every number can be edited. */
+var SECT = ["Vegetables","Meat","Dairy","Grains and dal","Spices and oil","Sweets and snacks","Drinks","Party items","Other"];
+var UNITS = ["g","kg","ml","L","pcs","pkt"];
+var DB = [
+  { n:"Biryani", c:"Main", nv:1, i:[["Basmati rice",100,"g","Grains and dal"],["Chicken",150,"g","Meat"],["Onion",60,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Curd",30,"g","Dairy"],["Oil",15,"ml","Spices and oil"],["Ginger garlic paste",8,"g","Spices and oil"],["Biryani masala",4,"g","Spices and oil"],["Mint and coriander",5,"g","Vegetables"]] },
+  { n:"Veg pulao", c:"Main", i:[["Basmati rice",100,"g","Grains and dal"],["Mixed vegetables",100,"g","Vegetables"],["Onion",40,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Pulao masala",3,"g","Spices and oil"]] },
+  { n:"Pulao", c:"Main", i:[["Basmati rice",100,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Onion",40,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Pulao masala",3,"g","Spices and oil"]] },
+  { n:"Veg fried rice", c:"Main", i:[["Rice",100,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Oil",12,"ml","Spices and oil"],["Soy sauce",5,"ml","Spices and oil"],["Spring onion",10,"g","Vegetables"]] },
+  { n:"Chapati", c:"Main", i:[["Wheat flour",80,"g","Grains and dal"],["Oil",5,"ml","Spices and oil"]] },
+  { n:"Puri", c:"Main", i:[["Wheat flour",80,"g","Grains and dal"],["Oil",40,"ml","Spices and oil"]] },
+  { n:"Dosa", c:"Main", i:[["Dosa rice",60,"g","Grains and dal"],["Urad dal",20,"g","Grains and dal"],["Oil",10,"ml","Spices and oil"]] },
+  { n:"Idli", c:"Main", i:[["Idli rice",60,"g","Grains and dal"],["Urad dal",20,"g","Grains and dal"]] },
+  { n:"Curd rice", c:"Main", i:[["Rice",60,"g","Grains and dal"],["Curd",100,"g","Dairy"],["Milk",20,"ml","Dairy"]] },
+  { n:"Dal", c:"Curry", i:[["Toor dal",40,"g","Grains and dal"],["Onion",20,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Oil",5,"ml","Spices and oil"],["Dal spices",2,"g","Spices and oil"]] },
+  { n:"Sambar", c:"Curry", i:[["Toor dal",30,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Tamarind",5,"g","Spices and oil"],["Sambar powder",4,"g","Spices and oil"],["Oil",5,"ml","Spices and oil"]] },
+  { n:"Paneer curry", c:"Curry", i:[["Paneer",60,"g","Dairy"],["Onion",50,"g","Vegetables"],["Tomato",60,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Curry masala",4,"g","Spices and oil"]] },
+  { n:"Chicken curry", c:"Curry", nv:1, i:[["Chicken",150,"g","Meat"],["Onion",60,"g","Vegetables"],["Tomato",40,"g","Vegetables"],["Oil",15,"ml","Spices and oil"],["Ginger garlic paste",8,"g","Spices and oil"],["Curry masala",5,"g","Spices and oil"]] },
+  { n:"Veg kurma", c:"Curry", i:[["Mixed vegetables",100,"g","Vegetables"],["Coconut",20,"g","Vegetables"],["Onion",30,"g","Vegetables"],["Oil",8,"ml","Spices and oil"],["Kurma masala",3,"g","Spices and oil"]] },
+  { n:"Raita", c:"Side", i:[["Curd",60,"g","Dairy"],["Onion",10,"g","Vegetables"],["Cucumber",20,"g","Vegetables"]] },
+  { n:"Salad", c:"Side", i:[["Cucumber",40,"g","Vegetables"],["Onion",30,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Lemon",0.1,"pcs","Vegetables"]] },
+  { n:"Samosa", c:"Snack", i:[["Samosa",2,"pcs","Sweets and snacks"]] },
+  { n:"Pakoda", c:"Snack", i:[["Gram flour",30,"g","Grains and dal"],["Onion",50,"g","Vegetables"],["Oil",40,"ml","Spices and oil"]] },
+  { n:"Sandwiches", c:"Snack", i:[["Bread",3,"pcs","Sweets and snacks"],["Butter",5,"g","Dairy"],["Cucumber",15,"g","Vegetables"],["Tomato",15,"g","Vegetables"],["Cheese slices",0.5,"pcs","Dairy"]] },
+  { n:"Fries", c:"Snack", i:[["Potato",100,"g","Vegetables"],["Oil",30,"ml","Spices and oil"]] },
+  { n:"Cutlet", c:"Snack", i:[["Potato",60,"g","Vegetables"],["Mixed vegetables",40,"g","Vegetables"],["Bread crumbs",15,"g","Grains and dal"],["Oil",20,"ml","Spices and oil"]] },
+  { n:"Chaat", c:"Snack", i:[["Puri for chaat",5,"pcs","Sweets and snacks"],["Potato",30,"g","Vegetables"],["Curd",20,"g","Dairy"]] },
+  { n:"Payasam", c:"Sweet", i:[["Milk",100,"ml","Dairy"],["Sugar",20,"g","Other"],["Vermicelli",10,"g","Grains and dal"],["Cashew nuts",3,"g","Sweets and snacks"],["Ghee",3,"g","Spices and oil"]] },
+  { n:"Gulab jamun", c:"Sweet", i:[["Gulab jamun mix",30,"g","Sweets and snacks"],["Sugar",40,"g","Other"],["Oil",20,"ml","Spices and oil"]] },
+  { n:"Halwa", c:"Sweet", i:[["Rava",25,"g","Grains and dal"],["Sugar",25,"g","Other"],["Ghee",15,"g","Spices and oil"],["Cashew nuts",3,"g","Sweets and snacks"]] },
+  { n:"Ice cream", c:"Sweet", i:[["Ice cream",100,"ml","Sweets and snacks"]] },
+  { n:"Cake", c:"Sweet", cake:1, i:[["Cake",1,"pcs","Sweets and snacks","fix"]] },
+  { n:"Tea", c:"Drink", i:[["Milk",60,"ml","Dairy"],["Tea powder",1,"g","Drinks"],["Sugar",8,"g","Other"]] },
+  { n:"Coffee", c:"Drink", i:[["Milk",60,"ml","Dairy"],["Coffee powder",2,"g","Drinks"],["Sugar",8,"g","Other"]] },
+  { n:"Juice", c:"Drink", i:[["Juice",200,"ml","Drinks"]] },
+  { n:"Soft drinks", c:"Drink", i:[["Soft drinks",250,"ml","Drinks"]] },
+  { n:"Water", c:"Drink", i:[["Drinking water",500,"ml","Drinks"]] }
+];
+var CATS = ["Main","Curry","Side","Snack","Sweet","Drink"];
+function dbFind(n){ for(var i = 0; i < DB.length; i++) if(DB[i].n === n) return DB[i]; return null; }
+
+/* what to suggest for each occasion (names must exist in DB) */
+function mainsFor(mix, big){
+  if(mix === "veg") return big ? ["Pulao","Dal","Veg kurma","Raita","Payasam"] : ["Veg pulao","Dal","Paneer curry","Raita","Payasam"];
+  if(mix === "nonveg") return ["Biryani","Chicken curry","Raita","Salad","Gulab jamun"];
+  return ["Biryani","Chicken curry","Paneer curry","Raita","Payasam"];
+}
+function suggest(p){
+  var a = p.ans || {}, kids = p.kids > 0, d = [], it = [];
+  function I(n, q, u, mode, sect){ it.push([n, q, u, mode || "fix", sect || "Party items"]); }
+  var snacksOnly = p.meal === "snacks";
+  var main = snacksOnly ? ["Samosa","Pakoda","Tea","Coffee"] : mainsFor(p.mix, p.occ === "community");
+  if(p.occ === "family" || p.occ === "other"){ d = main; }
+  else if(p.occ === "birthday"){
+    d = snacksOnly ? [] : main.slice(0, 3);
+    if(kids) d = d.concat(["Sandwiches","Fries","Cutlet","Juice","Ice cream"]); else d = d.concat(["Gulab jamun","Tea"]);
+    d.unshift("Cake");
+    I("Candles", 1, "pkt"); I("Balloons", 2, "pkt");
+    if(kids){ I("Return gifts", p.kids + 2, "pcs"); I("Party poppers", 1, "pkt"); I("Games and prizes", 1, "pkt"); }
+    I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp");
+  }
+  else if(p.occ === "housewarming"){
+    d = snacksOnly ? main : (p.mix === "veg" ? ["Puri","Veg kurma","Dal","Payasam","Tea"] : mainsFor(p.mix));
+    if(a.puja !== "No"){ I("Flowers", 2, "pkt", "fix", "Other"); I("Coconuts", 2, "pcs", "fix", "Other"); I("Incense sticks", 1, "pkt", "fix", "Other"); I("Camphor", 1, "pkt", "fix", "Other"); I("Banana", 1, "pkt", "fix", "Vegetables"); }
+    I("Sweets to share", 1, "pkt", "fix", "Sweets and snacks"); I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp");
+  }
+  else if(p.occ === "community"){
+    d = snacksOnly ? main : mainsFor(p.mix, true);
+    d.push("Tea"); d.push("Water");
+    I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp"); I("Water cans", 0.05, "pcs", "pp"); I("Serving spoons", 6, "pcs");
+    if(a.serv === "Sit-down") I("Extra chairs", Math.ceil((p.adults + p.kids) / 4), "pcs"); else I("Tables for the buffet", 2, "pcs");
+  }
+  else if(p.occ === "anniversary"){
+    d = snacksOnly ? main : main.slice(0, 3); d.unshift("Cake"); d.push("Payasam");
+    I("Candles", 1, "pkt"); I("Flowers", 1, "pkt"); I("Paper plates", 1.2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp");
+  }
+  else if(p.occ === "festival"){
+    var f = a.fest || "Other";
+    if(f === "Diwali"){ d = ["Gulab jamun","Samosa","Halwa","Tea"]; I("Diyas", 24, "pcs"); I("Lamp oil", 500, "ml"); I("Rangoli colours", 2, "pkt"); I("Sweet boxes", 1, "pkt", "fix", "Sweets and snacks"); }
+    else if(f === "Pongal"){ d = ["Payasam","Puri","Veg kurma","Dal"]; I("Sugarcane", 4, "pcs", "fix", "Vegetables"); I("Flowers", 2, "pkt", "fix", "Other"); I("Rangoli colours", 1, "pkt"); }
+    else if(f === "Onam"){ d = ["Sambar","Dal","Veg kurma","Payasam"]; I("Banana leaves", 1, "pcs", "pp", "Vegetables"); I("Flowers for pookalam", 3, "pkt"); }
+    else if(f === "Christmas"){ d = ["Cake"].concat(p.mix === "veg" ? ["Veg pulao","Paneer curry","Payasam"] : ["Biryani","Chicken curry","Payasam"]); I("Candles", 2, "pkt"); I("Decor lights", 2, "pkt"); I("Tree and star decor", 1, "pkt"); }
+    else if(f === "Eid"){ d = p.mix === "veg" ? ["Veg pulao","Paneer curry","Raita","Payasam"] : ["Biryani","Chicken curry","Raita","Payasam"]; I("Dates", 1, "pkt", "fix", "Sweets and snacks"); }
+    else if(f === "Holi"){ d = ["Samosa","Pakoda","Gulab jamun","Tea"]; I("Colours", 5, "pkt"); I("Water guns", kids ? p.kids : 2, "pcs"); }
+    else { d = main; I("Decor and flowers", 1, "pkt"); }
+    I("Paper plates", 1.2, "pcs", "pp");
+  }
+  if(p.occ !== "family" && p.occ !== "other" && !it.length) I("Paper plates", 1.2, "pcs", "pp");
+  if(p.occ === "family" || p.occ === "other"){ I("Paper plates", 1.2, "pcs", "pp"); I("Tissue paper", 1, "pkt"); }
+  var seen = {}; d = d.filter(function(x){ if(seen[x] || !dbFind(x)) return false; seen[x] = 1; return true; });
+  return { dishes:d, items:it };
+}
+function taskSet(p){
+  var T = [["Make the shopping list and check what is at home","day before"],["Buy groceries and vegetables","day before"],["Clean the house or hall","day before"],["Cook the dishes","on the day"],["Set out chairs and tables","on the day"],["Keep drinking water ready","on the day"]];
+  if(p.occ === "birthday"){ T.push(["Order or collect the cake", "day before"], ["Blow balloons and decorate", "day before"]); if(p.kids > 0) T.push(["Plan games for the children", "day before"], ["Pack the return gifts", "day before"]); T.push(["Cut the cake and take photos", "on the day"]); }
+  if(p.occ === "housewarming"){ T.push(["Arrange the puja items and flowers", "day before"], ["Decorate the entrance", "day before"]); }
+  if(p.occ === "community"){ T.push(["Confirm the volunteers", "day before"], ["Arrange water cans and plates", "day before"], ["Brief the serving team", "on the day"]); }
+  if(p.occ === "anniversary"){ T.push(["Order or collect the cake", "day before"], ["Arrange flowers and decor", "day before"]); }
+  if(p.occ === "festival"){ T.push(["Decorate with lamps and flowers", "day before"]); }
+  return T;
+}
+
+/* Starter dishes: per-person amounts for ONE adult portion. These are rough guides and every number can be edited. */
+var SECT = ["Vegetables","Meat","Dairy","Grains and dal","Spices and oil","Sweets and snacks","Drinks","Party items","Other"];
+var UNITS = ["g","kg","ml","L","pcs","pkt"];
+var DB = [
+  { n:"Biryani", c:"Main", nv:1, i:[["Basmati rice",100,"g","Grains and dal"],["Chicken",150,"g","Meat"],["Onion",60,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Curd",30,"g","Dairy"],["Oil",15,"ml","Spices and oil"],["Ginger garlic paste",8,"g","Spices and oil"],["Biryani masala",4,"g","Spices and oil"],["Mint and coriander",5,"g","Vegetables"]] },
+  { n:"Veg pulao", c:"Main", i:[["Basmati rice",100,"g","Grains and dal"],["Mixed vegetables",100,"g","Vegetables"],["Onion",40,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Pulao masala",3,"g","Spices and oil"]] },
+  { n:"Pulao", c:"Main", i:[["Basmati rice",100,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Onion",40,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Pulao masala",3,"g","Spices and oil"]] },
+  { n:"Veg fried rice", c:"Main", i:[["Rice",100,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Oil",12,"ml","Spices and oil"],["Soy sauce",5,"ml","Spices and oil"],["Spring onion",10,"g","Vegetables"]] },
+  { n:"Chapati", c:"Main", i:[["Wheat flour",80,"g","Grains and dal"],["Oil",5,"ml","Spices and oil"]] },
+  { n:"Puri", c:"Main", i:[["Wheat flour",80,"g","Grains and dal"],["Oil",40,"ml","Spices and oil"]] },
+  { n:"Dosa", c:"Main", i:[["Dosa rice",60,"g","Grains and dal"],["Urad dal",20,"g","Grains and dal"],["Oil",10,"ml","Spices and oil"]] },
+  { n:"Idli", c:"Main", i:[["Idli rice",60,"g","Grains and dal"],["Urad dal",20,"g","Grains and dal"]] },
+  { n:"Curd rice", c:"Main", i:[["Rice",60,"g","Grains and dal"],["Curd",100,"g","Dairy"],["Milk",20,"ml","Dairy"]] },
+  { n:"Dal", c:"Curry", i:[["Toor dal",40,"g","Grains and dal"],["Onion",20,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Oil",5,"ml","Spices and oil"],["Dal spices",2,"g","Spices and oil"]] },
+  { n:"Sambar", c:"Curry", i:[["Toor dal",30,"g","Grains and dal"],["Mixed vegetables",80,"g","Vegetables"],["Tamarind",5,"g","Spices and oil"],["Sambar powder",4,"g","Spices and oil"],["Oil",5,"ml","Spices and oil"]] },
+  { n:"Paneer curry", c:"Curry", i:[["Paneer",60,"g","Dairy"],["Onion",50,"g","Vegetables"],["Tomato",60,"g","Vegetables"],["Oil",10,"ml","Spices and oil"],["Curry masala",4,"g","Spices and oil"]] },
+  { n:"Chicken curry", c:"Curry", nv:1, i:[["Chicken",150,"g","Meat"],["Onion",60,"g","Vegetables"],["Tomato",40,"g","Vegetables"],["Oil",15,"ml","Spices and oil"],["Ginger garlic paste",8,"g","Spices and oil"],["Curry masala",5,"g","Spices and oil"]] },
+  { n:"Veg kurma", c:"Curry", i:[["Mixed vegetables",100,"g","Vegetables"],["Coconut",20,"g","Vegetables"],["Onion",30,"g","Vegetables"],["Oil",8,"ml","Spices and oil"],["Kurma masala",3,"g","Spices and oil"]] },
+  { n:"Raita", c:"Side", i:[["Curd",60,"g","Dairy"],["Onion",10,"g","Vegetables"],["Cucumber",20,"g","Vegetables"]] },
+  { n:"Salad", c:"Side", i:[["Cucumber",40,"g","Vegetables"],["Onion",30,"g","Vegetables"],["Tomato",30,"g","Vegetables"],["Lemon",0.1,"pcs","Vegetables"]] },
+  { n:"Samosa", c:"Snack", i:[["Samosa",2,"pcs","Sweets and snacks"]] },
+  { n:"Pakoda", c:"Snack", i:[["Gram flour",30,"g","Grains and dal"],["Onion",50,"g","Vegetables"],["Oil",40,"ml","Spices and oil"]] },
+  { n:"Sandwiches", c:"Snack", i:[["Bread",3,"pcs","Sweets and snacks"],["Butter",5,"g","Dairy"],["Cucumber",15,"g","Vegetables"],["Tomato",15,"g","Vegetables"],["Cheese slices",0.5,"pcs","Dairy"]] },
+  { n:"Fries", c:"Snack", i:[["Potato",100,"g","Vegetables"],["Oil",30,"ml","Spices and oil"]] },
+  { n:"Cutlet", c:"Snack", i:[["Potato",60,"g","Vegetables"],["Mixed vegetables",40,"g","Vegetables"],["Bread crumbs",15,"g","Grains and dal"],["Oil",20,"ml","Spices and oil"]] },
+  { n:"Chaat", c:"Snack", i:[["Puri for chaat",5,"pcs","Sweets and snacks"],["Potato",30,"g","Vegetables"],["Curd",20,"g","Dairy"]] },
+  { n:"Payasam", c:"Sweet", i:[["Milk",100,"ml","Dairy"],["Sugar",20,"g","Other"],["Vermicelli",10,"g","Grains and dal"],["Cashew nuts",3,"g","Sweets and snacks"],["Ghee",3,"g","Spices and oil"]] },
+  { n:"Gulab jamun", c:"Sweet", i:[["Gulab jamun mix",30,"g","Sweets and snacks"],["Sugar",40,"g","Other"],["Oil",20,"ml","Spices and oil"]] },
+  { n:"Halwa", c:"Sweet", i:[["Rava",25,"g","Grains and dal"],["Sugar",25,"g","Other"],["Ghee",15,"g","Spices and oil"],["Cashew nuts",3,"g","Sweets and snacks"]] },
+  { n:"Ice cream", c:"Sweet", i:[["Ice cream",100,"ml","Sweets and snacks"]] },
+  { n:"Cake", c:"Sweet", cake:1, i:[["Cake",1,"pcs","Sweets and snacks","fix"]] },
+  { n:"Tea", c:"Drink", i:[["Milk",60,"ml","Dairy"],["Tea powder",1,"g","Drinks"],["Sugar",8,"g","Other"]] },
+  { n:"Coffee", c:"Drink", i:[["Milk",60,"ml","Dairy"],["Coffee powder",2,"g","Drinks"],["Sugar",8,"g","Other"]] },
+  { n:"Juice", c:"Drink", i:[["Juice",200,"ml","Drinks"]] },
+  { n:"Soft drinks", c:"Drink", i:[["Soft drinks",250,"ml","Drinks"]] },
+  { n:"Water", c:"Drink", i:[["Drinking water",500,"ml","Drinks"]] }
+];
+var CATS = ["Main","Curry","Side","Snack","Sweet","Drink"];
+function dbFind(n){ for(var i = 0; i < DB.length; i++) if(DB[i].n === n) return DB[i]; return null; }
+
+/* what to suggest for each occasion (names must exist in DB) */
+function mainsFor(mix, big){
+  if(mix === "veg") return big ? ["Pulao","Dal","Veg kurma","Raita","Payasam"] : ["Veg pulao","Dal","Paneer curry","Raita","Payasam"];
+  if(mix === "nonveg") return ["Biryani","Chicken curry","Raita","Salad","Gulab jamun"];
+  return ["Biryani","Chicken curry","Paneer curry","Raita","Payasam"];
+}
+function suggest(p){
+  var a = p.ans || {}, kids = p.kids > 0, d = [], it = [];
+  function I(n, q, u, mode, sect){ it.push([n, q, u, mode || "fix", sect || "Party items"]); }
+  var snacksOnly = p.meal === "snacks";
+  var main = snacksOnly ? ["Samosa","Pakoda","Tea","Coffee"] : mainsFor(p.mix, p.occ === "community");
+  if(p.occ === "family" || p.occ === "other"){ d = main; }
+  else if(p.occ === "birthday"){
+    d = snacksOnly ? [] : main.slice(0, 3);
+    if(kids) d = d.concat(["Sandwiches","Fries","Cutlet","Juice","Ice cream"]); else d = d.concat(["Gulab jamun","Tea"]);
+    d.unshift("Cake");
+    I("Candles", 1, "pkt"); I("Balloons", 2, "pkt");
+    if(kids){ I("Return gifts", p.kids + 2, "pcs"); I("Party poppers", 1, "pkt"); I("Games and prizes", 1, "pkt"); }
+    I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp");
+  }
+  else if(p.occ === "housewarming"){
+    d = snacksOnly ? main : (p.mix === "veg" ? ["Puri","Veg kurma","Dal","Payasam","Tea"] : mainsFor(p.mix));
+    if(a.puja !== "No"){ I("Flowers", 2, "pkt", "fix", "Other"); I("Coconuts", 2, "pcs", "fix", "Other"); I("Incense sticks", 1, "pkt", "fix", "Other"); I("Camphor", 1, "pkt", "fix", "Other"); I("Banana", 1, "pkt", "fix", "Vegetables"); }
+    I("Sweets to share", 1, "pkt", "fix", "Sweets and snacks"); I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp");
+  }
+  else if(p.occ === "community"){
+    d = snacksOnly ? main : mainsFor(p.mix, true);
+    d.push("Tea"); d.push("Water");
+    I("Paper plates", 1.2, "pcs", "pp"); I("Paper cups", 2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp"); I("Water cans", 0.05, "pcs", "pp"); I("Serving spoons", 6, "pcs");
+    if(a.serv === "Sit-down") I("Extra chairs", Math.ceil((p.adults + p.kids) / 4), "pcs"); else I("Tables for the buffet", 2, "pcs");
+  }
+  else if(p.occ === "anniversary"){
+    d = snacksOnly ? main : main.slice(0, 3); d.unshift("Cake"); d.push("Payasam");
+    I("Candles", 1, "pkt"); I("Flowers", 1, "pkt"); I("Paper plates", 1.2, "pcs", "pp"); I("Napkins", 2, "pcs", "pp");
+  }
+  else if(p.occ === "festival"){
+    var f = a.fest || "Other";
+    if(f === "Diwali"){ d = ["Gulab jamun","Samosa","Halwa","Tea"]; I("Diyas", 24, "pcs"); I("Lamp oil", 500, "ml"); I("Rangoli colours", 2, "pkt"); I("Sweet boxes", 1, "pkt", "fix", "Sweets and snacks"); }
+    else if(f === "Pongal"){ d = ["Payasam","Puri","Veg kurma","Dal"]; I("Sugarcane", 4, "pcs", "fix", "Vegetables"); I("Flowers", 2, "pkt", "fix", "Other"); I("Rangoli colours", 1, "pkt"); }
+    else if(f === "Onam"){ d = ["Sambar","Dal","Veg kurma","Payasam"]; I("Banana leaves", 1, "pcs", "pp", "Vegetables"); I("Flowers for pookalam", 3, "pkt"); }
+    else if(f === "Christmas"){ d = ["Cake"].concat(p.mix === "veg" ? ["Veg pulao","Paneer curry","Payasam"] : ["Biryani","Chicken curry","Payasam"]); I("Candles", 2, "pkt"); I("Decor lights", 2, "pkt"); I("Tree and star decor", 1, "pkt"); }
+    else if(f === "Eid"){ d = p.mix === "veg" ? ["Veg pulao","Paneer curry","Raita","Payasam"] : ["Biryani","Chicken curry","Raita","Payasam"]; I("Dates", 1, "pkt", "fix", "Sweets and snacks"); }
+    else if(f === "Holi"){ d = ["Samosa","Pakoda","Gulab jamun","Tea"]; I("Colours", 5, "pkt"); I("Water guns", kids ? p.kids : 2, "pcs"); }
+    else { d = main; I("Decor and flowers", 1, "pkt"); }
+    I("Paper plates", 1.2, "pcs", "pp");
+  }
+  if(p.occ !== "family" && p.occ !== "other" && !it.length) I("Paper plates", 1.2, "pcs", "pp");
+  if(p.occ === "family" || p.occ === "other"){ I("Paper plates", 1.2, "pcs", "pp"); I("Tissue paper", 1, "pkt"); }
+  var seen = {}; d = d.filter(function(x){ if(seen[x] || !dbFind(x)) return false; seen[x] = 1; return true; });
+  return { dishes:d, items:it };
+}
+function taskSet(p){
+  var T = [["Make the shopping list and check what is at home","day before"],["Buy groceries and vegetables","day before"],["Clean the house or hall","day before"],["Cook the dishes","on the day"],["Set out chairs and tables","on the day"],["Keep drinking water ready","on the day"]];
+  if(p.occ === "birthday"){ T.push(["Order or collect the cake", "day before"], ["Blow balloons and decorate", "day before"]); if(p.kids > 0) T.push(["Plan games for the children", "day before"], ["Pack the return gifts", "day before"]); T.push(["Cut the cake and take photos", "on the day"]); }
+  if(p.occ === "housewarming"){ T.push(["Arrange the puja items and flowers", "day before"], ["Decorate the entrance", "day before"]); }
+  if(p.occ === "community"){ T.push(["Confirm the volunteers", "day before"], ["Arrange water cans and plates", "day before"], ["Brief the serving team", "on the day"]); }
+  if(p.occ === "anniversary"){ T.push(["Order or collect the cake", "day before"], ["Arrange flowers and decor", "day before"]); }
+  if(p.occ === "festival"){ T.push(["Decorate with lamps and flowers", "day before"]); }
+  return T;
+}
+
+(function(){
+"use strict";
+var KEY = "skft.gt.v1", LOCALE = "en-IN";
+var OCCS = [["family","Family get-together"],["birthday","Birthday"],["housewarming","House warming"],["community","Community gathering"],["anniversary","Anniversary"],["festival","Festival"],["other","Other"]];
+var S = { plans:[], cur:null, nid:1 };
+var openD = {}, screen = "plan", draft = null, armed = null, armT = 0, editKey = null;
+
+/* ---------- helpers ---------- */
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function clean(s, n){ return String(s || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 60); }
+function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 2200); }
+function nid(){ return S.nid++; }
+function num(x, d){ x = parseFloat(String(x).replace(",", ".")); return isFinite(x) && x >= 0 ? x : (d === undefined ? 0 : d); }
+function ni(x, d){ x = parseInt(x, 10); return isFinite(x) && x >= 0 ? Math.min(x, 5000) : d; }
+function pkey(k){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function dtxt(k){ var d = pkey(k); return d ? d.toLocaleDateString(LOCALE, { weekday:"short", day:"numeric", month:"short", year:"numeric" }) : "No date"; }
+function lc(s){ return String(s).toLowerCase(); }
+function fnum(n){ return String(Math.round(n * 100) / 100); }
+function cur(){ for(var i = 0; i < S.plans.length; i++) if(S.plans[i].id === S.cur) return S.plans[i]; return null; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }catch(e){ return false; } }
+function load(){
+  try{
+    var r = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(r && Array.isArray(r.plans)){ S.plans = r.plans.filter(function(p){ return p && p.id && Array.isArray(p.dishes); }); S.cur = r.cur; S.nid = Math.max(+r.nid || 1, 1); }
+    S.plans.forEach(function(p){ p.items = p.items || []; p.tasks = p.tasks || []; p.bought = p.bought || {}; p.have = p.have || {}; p.ovr = p.ovr || {}; p.skipD = p.skipD || []; p.skipI = p.skipI || []; p.ans = p.ans || {};
+      [p.dishes.reduce(function(m, d){ return Math.max(m, d.id); }, 0), p.items.reduce(function(m, d){ return Math.max(m, d.id); }, 0), p.tasks.reduce(function(m, d){ return Math.max(m, d.id); }, 0), p.id].forEach(function(x){ if(x >= S.nid) S.nid = x + 1; }); });
+    if(!cur() && S.plans.length) S.cur = S.plans[0].id;
+  }catch(e){}
+}
+function portions(p){ return p.adults + p.kids * p.kidw / 100; }
+function factor(p){ return portions(p) * (1 + p.buf / 100); }
+function copy(t){
+  function fb(){ var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("Copied"); }catch(e){ toast("Could not copy"); } ta.remove(); }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("Copied"); }, fb); else fb();
+}
+function arm(id, fn){ if(armed === id){ armed = null; fn(); return; } armed = id; clearTimeout(armT); armT = setTimeout(function(){ armed = null; render(); }, 3000); render(); }
+
+/* ---------- plans ---------- */
+function newPlan(o){
+  var p = { id:nid(), name:"", occ:o.occ, date:o.date || "", adults:o.adults, kids:o.kids, mix:o.mix, meal:o.meal, buf:o.buf, kidw:o.kidw, ans:o.ans || {}, dishes:[], items:[], tasks:[], bought:{}, have:{}, ovr:{}, skipD:[], skipI:[] };
+  taskSet(p).forEach(function(t){ p.tasks.push({ id:nid(), t:t[0], who:"", when:t[1], done:false }); });
+  return p;
+}
+function planTitle(p){
+  var o = OCCS.filter(function(x){ return x[0] === p.occ; })[0], base = p.name || (o ? o[1] : "Get-together");
+  if(!p.name && p.occ === "birthday" && p.ans.who) base = p.ans.who + "'s birthday";
+  if(!p.name && p.occ === "festival" && p.ans.fest && p.ans.fest !== "Other") base = p.ans.fest;
+  return base;
+}
+function addDishFromDb(p, name, how){
+  var d = dbFind(name); if(!d) return null;
+  var dish = { id:nid(), name:d.n, how:how || (d.cake ? "order" : "home"), ing:d.i.map(function(x){ return { id:nid(), n:x[0], q:x[1], u:x[2], mode:x[4] || "pp", sect:x[3] }; }) };
+  p.dishes.push(dish); return dish;
+}
+function addItem(p, it){ p.items.push({ id:nid(), n:it[0], q:it[1], u:it[2], mode:it[3] || "fix", sect:it[4] || "Party items" }); }
+
+/* ---------- shopping maths ---------- */
+var KIND = { g:["m",1], kg:["m",1000], ml:["v",1], L:["v",1000], pcs:["pcs",1], pkt:["pkt",1] };
+function lines(p){
+  var f = factor(p), map = {}, order = [];
+  function add(x){
+    var n = clean(x.n, 50); if(!n || !(+x.q > 0)) return;
+    var k = KIND[x.u] || KIND.pcs, key = lc(n) + "|" + k[0], tot = +x.q * k[1] * (x.mode === "pp" ? f : 1);
+    if(!map[key]){ map[key] = { key:key, n:n, kind:k[0], tot:0, sect:SECT.indexOf(x.sect) >= 0 ? x.sect : "Other" }; order.push(key); }
+    map[key].tot += tot;
+  }
+  p.dishes.forEach(function(d){ if(d.how === "home") d.ing.forEach(add); });
+  p.items.forEach(add);
+  return order.map(function(k){ var l = map[k]; if(p.ovr[k] !== undefined) l.tot = p.ovr[k], l.changed = true; l.disp = disp(l.kind, l.tot); return l; })
+    .sort(function(a, b){ var s = SECT.indexOf(a.sect) - SECT.indexOf(b.sect); return s || (a.n < b.n ? -1 : 1); });
+}
+function disp(kind, t){
+  if(kind === "m"){ if(t < 1000) return { v:Math.max(50, Math.ceil(t / 50) * 50), u:"g" }; return { v:Math.ceil(t / 250) / 4, u:"kg" }; }
+  if(kind === "v"){ if(t < 1000) return { v:Math.max(50, Math.ceil(t / 50) * 50), u:"ml" }; return { v:Math.ceil(t / 250) / 4, u:"L" }; }
+  return { v:Math.max(1, Math.ceil(t - 1e-9)), u:kind };
+}
+function qtxt(l){ return fnum(l.disp.v) + " " + l.disp.u; }
+function toBase(kind, v, u){ var k = KIND[u] || KIND.pcs; return v * k[1]; }
+
+/* ---------- screens ---------- */
+function opt(list, val){ return list.map(function(o){ var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(val) === String(v) ? " selected" : "") + '>' + esc(l) + '</option>'; }).join(""); }
+function planForm(o, isNew){
+  var h = '<div class="field"><label for="g_occ">Occasion</label><select id="g_occ" data-g="occ">' + opt(OCCS, o.occ) + '</select></div>';
+  var a = o.ans || {};
+  if(o.occ === "birthday") h += '<div class="two"><div class="field"><label for="a_who">Whose birthday?</label><input type="text" id="a_who" data-a="who" value="' + esc(a.who || "") + '" maxlength="30" autocomplete="off"></div><div class="field"><label for="a_age">Turning</label><input type="text" id="a_age" data-a="age" inputmode="numeric" value="' + esc(a.age || "") + '" maxlength="3"></div></div>';
+  if(o.occ === "housewarming") h += '<div class="field"><label for="a_puja">Puja at home?</label><select id="a_puja" data-a="puja">' + opt(["Yes","No"], a.puja || "Yes") + '</select></div>';
+  if(o.occ === "community") h += '<div class="two"><div class="field"><label for="a_serv">Serving</label><select id="a_serv" data-a="serv">' + opt(["Buffet","Sit-down"], a.serv || "Buffet") + '</select></div><div class="field"><label for="a_vol">Volunteers</label><input type="text" id="a_vol" data-a="vol" inputmode="numeric" value="' + esc(a.vol || "") + '" maxlength="3"></div></div>';
+  if(o.occ === "festival") h += '<div class="field"><label for="a_fest">Which festival?</label><select id="a_fest" data-a="fest">' + opt(["Diwali","Pongal","Onam","Christmas","Eid","Holi","Other"], a.fest || "Diwali") + '</select></div>';
+  if(o.occ === "anniversary") h += '<div class="field"><label for="a_yrs">Which anniversary? (optional)</label><input type="text" id="a_yrs" data-a="yrs" value="' + esc(a.yrs || "") + '" maxlength="20" placeholder="For example: 25th"></div>';
+  if(o.occ === "other") h += '<div class="field"><label for="a_what">What is it? (optional)</label><input type="text" id="a_what" data-a="what" value="' + esc(a.what || "") + '" maxlength="40" autocomplete="off"></div>';
+  h += '<div class="field"><label for="g_date">Date</label><input type="date" id="g_date" data-g="date" value="' + esc(o.date) + '"></div>';
+  h += '<div class="two"><div class="field"><label for="g_ad">Adults</label><input type="text" id="g_ad" data-g="adults" inputmode="numeric" value="' + o.adults + '" maxlength="4"></div><div class="field"><label for="g_kd">Kids</label><input type="text" id="g_kd" data-g="kids" inputmode="numeric" value="' + o.kids + '" maxlength="4"></div></div>';
+  h += '<div class="two"><div class="field"><label for="g_mix">Food</label><select id="g_mix" data-g="mix">' + opt([["veg","Veg"],["nonveg","Non-veg"],["mixed","Mixed"]], o.mix) + '</select></div><div class="field"><label for="g_meal">Meal</label><select id="g_meal" data-g="meal">' + opt([["lunch","Lunch"],["dinner","Dinner"],["snacks","Snacks"]], o.meal) + '</select></div></div>';
+  h += '<div class="two"><div class="field"><label for="g_buf">Extra food</label><select id="g_buf" data-g="buf">' + opt([[0,"None"],[5,"5%"],[10,"10%"],[15,"15%"],[20,"20%"]], o.buf) + '</select></div><div class="field"><label for="g_kw">A child eats</label><select id="g_kw" data-g="kidw">' + opt([[50,"Half"],[60,"60%"],[75,"75%"],[100,"Full"]], o.kidw) + '</select></div></div>';
+  if(!isNew) h += '<div class="field"><label for="g_name">Name for this plan (optional)</label><input type="text" id="g_name" data-g="name" value="' + esc(o.name || "") + '" maxlength="40" autocomplete="off"></div>';
+  return h;
+}
+function defaultsDraft(){ return { occ:"family", date:"", adults:10, kids:0, mix:"mixed", meal:"lunch", buf:10, kidw:50, ans:{} }; }
+function planHtml(){
+  var p = cur();
+  if(!p || draft){
+    draft = draft || defaultsDraft();
+    return '<section class="card np"><h2>New get-together</h2>' + planForm(draft, true) + '<button type="button" class="btn primary" data-act="start">Start planning</button>' + (S.plans.length ? '<button type="button" class="btn soft" data-act="cancelnew">Cancel</button>' : "") + '</section>';
+  }
+  var f = portions(p), ls = lines(p), bt = ls.filter(function(l){ return !p.have[l.key]; });
+  var h = '<section class="card np"><h2>' + esc(planTitle(p)) + '</h2>' + planForm(p, false) + '</section>';
+  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions</p><p class="hint">' + p.adults + ' adults and ' + p.kids + ' kids, with ' + p.buf + '% extra. ' + esc(dtxt(p.date)) + '.</p>';
+  h += '<p><b>Menu:</b> ' + (p.dishes.length ? esc(p.dishes.map(function(d){ return d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order" : "bring") + ")"); }).join(", ")) : "nothing added yet") + '</p>';
+  h += '<p><b>Shopping:</b> ' + bt.filter(function(l){ return p.bought[l.key]; }).length + ' of ' + bt.length + ' items bought</p>';
+  var td = p.tasks.filter(function(t){ return t.done; }).length;
+  h += '<p><b>Tasks:</b> ' + td + ' of ' + p.tasks.length + ' done</p></section>';
+  h += '<section class="card np"><button type="button" class="btn soft" data-act="cpplan">Copy the whole plan as text</button><button type="button" class="btn soft" data-act="print">Print this summary</button><button type="button" class="btn soft" data-act="newplan">Start another get-together</button></section>';
+  return h;
+}
+
+function dishCard(p, d){
+  var h = '<section class="card dish"><div class="dh"><input type="text" class="dn" data-d="name" data-id="' + d.id + '" value="' + esc(d.name) + '" maxlength="40" aria-label="Dish name"><select data-d="how" data-id="' + d.id + '" aria-label="How">' + opt([["home","Cook at home"],["order","Order outside"],["bring","Someone brings"]], d.how) + '</select></div>';
+  if(d.how !== "home") h += '<p class="hint">This dish is not added to the shopping list.</p>';
+  h += '<details data-did="' + d.id + '"' + (openD[d.id] ? " open" : "") + '><summary>Ingredients (' + d.ing.length + ') - tap to see or change</summary>';
+  d.ing.forEach(function(x){
+    h += '<div class="ing' + (d.how !== "home" ? " mute" : "") + '"><input type="text" class="in" data-i="n" data-id="' + d.id + '" data-iid="' + x.id + '" value="' + esc(x.n) + '" maxlength="40" placeholder="Ingredient" aria-label="Ingredient"><input type="text" inputmode="decimal" data-i="q" data-id="' + d.id + '" data-iid="' + x.id + '" value="' + fnum(x.q) + '" maxlength="7" aria-label="Quantity"><select data-i="u" data-id="' + d.id + '" data-iid="' + x.id + '" aria-label="Unit">' + opt(UNITS, x.u) + '</select><select data-i="mode" data-id="' + d.id + '" data-iid="' + x.id + '" aria-label="Quantity for">' + opt([["pp","each person"],["fix","in total"]], x.mode) + '</select><button type="button" class="linkbtn" data-act="ingdel" data-id="' + d.id + '" data-iid="' + x.id + '" aria-label="Remove ingredient">Remove</button></div>';
+  });
+  h += '<div class="acts"><button type="button" class="linkbtn" data-act="ingadd" data-id="' + d.id + '">+ Add ingredient</button></div></details>';
+  h += '<div class="acts"><button type="button" class="linkbtn' + (armed === "d" + d.id ? " armed" : "") + '" data-act="dishdel" data-id="' + d.id + '">' + (armed === "d" + d.id ? "Tap again to confirm" : "Remove dish") + '</button></div></section>';
+  return h;
+}
+function menuHtml(){
+  var p = cur(); if(!p) return needPlan();
+  var S1 = suggest(p), have = p.dishes.map(function(d){ return lc(d.name); }), haveI = p.items.map(function(i){ return lc(i.n); });
+  var sd = S1.dishes.filter(function(n){ return have.indexOf(lc(n)) < 0 && p.skipD.indexOf(n) < 0; });
+  var si = S1.items.filter(function(i){ return haveI.indexOf(lc(i[0])) < 0 && p.skipI.indexOf(i[0]) < 0; });
+  var h = "";
+  if(sd.length){
+    h += '<section class="card"><h2>Suggested dishes</h2><p class="hint">Based on the occasion, food and guests. Add the ones you like.</p>';
+    sd.forEach(function(n){ h += '<div class="srow"><span>' + esc(n) + '</span><span class="sb"><button type="button" class="btn soft sm" data-act="sdadd" data-n="' + esc(n) + '">Add</button><button type="button" class="linkbtn" data-act="sdskip" data-n="' + esc(n) + '">Skip</button></span></div>'; });
+    h += '<button type="button" class="linkbtn left" data-act="sdall">Add all of these</button></section>';
+  }
+  h += '<section class="card"><h2>Your menu</h2>' + (p.dishes.length ? '<p class="hint">Quantities are rough guides for one adult. Change any number.</p>' : '<p class="hint">No dishes yet. Add from the suggestions or the list below.</p>') + '</section>';
+  p.dishes.forEach(function(d){ h += dishCard(p, d); });
+  var groups = CATS.map(function(c){ return '<optgroup label="' + c + '">' + DB.filter(function(d){ return d.c === c; }).map(function(d){ return '<option>' + esc(d.n) + '</option>'; }).join("") + '</optgroup>'; }).join("");
+  h += '<section class="card"><h2>Add a dish</h2><div class="field"><label for="dbsel">Pick from the list</label><select id="dbsel"><option value="">Choose...</option>' + groups + '</select></div><button type="button" class="btn soft" data-act="dbadd">Add this dish</button><div class="field"><label for="cdish">Or type your own dish</label><input type="text" id="cdish" maxlength="40" autocomplete="off" placeholder="For example: Mutton curry"></div><button type="button" class="btn soft" data-act="cdadd">Add my dish</button></section>';
+  h += '<section class="card"><h2>Other things to buy</h2>';
+  if(si.length){
+    h += '<p class="hint">Suggested for this get-together:</p>';
+    si.forEach(function(i){ h += '<div class="srow"><span>' + esc(i[0]) + ' <small>(' + (i[3] === "pp" ? "each person" : fnum(i[1]) + " " + i[2]) + ')</small></span><span class="sb"><button type="button" class="btn soft sm" data-act="siadd" data-n="' + esc(i[0]) + '">Add</button><button type="button" class="linkbtn" data-act="siskip" data-n="' + esc(i[0]) + '">Skip</button></span></div>'; });
+  }
+  p.items.forEach(function(x){
+    h += '<div class="ing item"><input type="text" class="in" data-t="n" data-id="' + x.id + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Item"><input type="text" inputmode="decimal" data-t="q" data-id="' + x.id + '" value="' + fnum(x.q) + '" maxlength="7" aria-label="Quantity"><select data-t="u" data-id="' + x.id + '" aria-label="Unit">' + opt(UNITS, x.u) + '</select><select data-t="mode" data-id="' + x.id + '" aria-label="Quantity for">' + opt([["pp","each person"],["fix","in total"]], x.mode) + '</select><button type="button" class="linkbtn" data-act="itemdel" data-id="' + x.id + '">Remove</button></div>';
+  });
+  h += '<div class="field"><label for="ni_n">Add your own item</label><input type="text" id="ni_n" maxlength="40" autocomplete="off" placeholder="For example: Ice cubes"></div><div class="two"><div class="field"><label for="ni_q">Quantity</label><input type="text" id="ni_q" inputmode="decimal" value="1" maxlength="7"></div><div class="field"><label for="ni_u">Unit</label><select id="ni_u">' + opt(UNITS, "pcs") + '</select></div></div><button type="button" class="btn soft" data-act="niadd">Add item</button></section>';
+  return h;
+}
+function needPlan(){ return '<section class="card"><p class="hint">Start a get-together first.</p><button type="button" class="btn primary" data-act="goplan">Go to Plan</button></section>'; }
+function shopHtml(){
+  var p = cur(); if(!p) return needPlan();
+  var ls = lines(p), need = ls.filter(function(l){ return !p.have[l.key]; }), done = need.filter(function(l){ return p.bought[l.key]; }).length;
+  if(!ls.length) return '<section class="card"><h2>Shopping list</h2><p class="hint">Nothing to buy yet. Add dishes cooked at home, or other items, in the Menu tab.</p><button type="button" class="btn primary" data-act="gomenu">Go to Menu</button></section>';
+  var h = '<section class="card sumcard"><div class="big2">' + done + ' of ' + need.length + ' bought</div><div class="bar"><i style="width:' + (need.length ? Math.round(done / need.length * 100) : 0) + '%"></i></div>' + (need.length && done === need.length ? '<p class="good">Everything is bought.</p>' : '<p class="hint">' + (need.length - done) + ' still to buy for ' + fnum(portions(p)) + ' portions.</p>') + '</section>';
+  var cur2 = "";
+  ls.forEach(function(l){
+    if(l.sect !== cur2){ if(cur2) h += '</section>'; cur2 = l.sect; h += '<section class="card"><h2>' + esc(l.sect) + '</h2>'; }
+    var b = !!p.bought[l.key], hv = !!p.have[l.key];
+    h += '<div class="shop' + (b ? " got" : "") + (hv ? " hv" : "") + '"><button type="button" class="srow2" data-act="bought" data-k="' + esc(l.key) + '" aria-pressed="' + b + '"' + (hv ? " disabled" : "") + '><span class="nm">' + esc(l.n) + '</span><span class="q">' + (hv ? "Have it" : b ? "Bought" : qtxt(l)) + '</span></button>';
+    if(editKey === l.key) h += '<div class="edit"><input type="text" inputmode="decimal" id="shed" value="' + fnum(l.disp.v) + '" maxlength="8" aria-label="New quantity"><span>' + l.disp.u + '</span><button type="button" class="btn soft sm" data-act="edsave" data-k="' + esc(l.key) + '" data-u="' + l.disp.u + '" data-kind="' + l.kind + '">Save</button><button type="button" class="linkbtn" data-act="edcancel">Cancel</button></div>';
+    else h += '<div class="sact">' + (hv ? "" : '<button type="button" class="linkbtn" data-act="edit" data-k="' + esc(l.key) + '">Change amount</button>') + '<button type="button" class="linkbtn" data-act="have" data-k="' + esc(l.key) + '">' + (hv ? "Not at home" : "Have at home") + '</button>' + (l.changed ? '<button type="button" class="linkbtn" data-act="edreset" data-k="' + esc(l.key) + '">Reset</button>' : "") + '</div>';
+    h += '</div>';
+  });
+  if(cur2) h += '</section>';
+  var other = p.dishes.filter(function(d){ return d.how !== "home"; });
+  if(other.length) h += '<p class="note">Not in this list: ' + esc(other.map(function(d){ return d.name + " (" + (d.how === "order" ? "order outside" : "someone brings") + ")"; }).join(", ")) + '.</p>';
+  h += '<button type="button" class="btn soft" data-act="cpshop">Copy the shopping list as text</button>';
+  return h;
+}
+function tasksHtml(){
+  var p = cur(); if(!p) return needPlan();
+  var h = "", done = p.tasks.filter(function(t){ return t.done; }).length;
+  h += '<section class="card sumcard"><div class="big2">' + done + ' of ' + p.tasks.length + ' done</div><div class="bar"><i style="width:' + (p.tasks.length ? Math.round(done / p.tasks.length * 100) : 0) + '%"></i></div></section>';
+  ["day before","on the day"].forEach(function(w){
+    var rows = p.tasks.filter(function(t){ return t.when === w; });
+    h += '<section class="card"><h2>' + (w === "day before" ? "Day before" : "On the day") + '</h2>';
+    if(!rows.length) h += '<p class="hint">Nothing here.</p>';
+    rows.forEach(function(t){
+      h += '<div class="shop' + (t.done ? " got" : "") + '"><button type="button" class="srow2" data-act="ttick" data-id="' + t.id + '" aria-pressed="' + t.done + '"><span class="nm">' + esc(t.t) + '</span><span class="q">' + (t.done ? "Done" : esc(t.who || "To do")) + '</span></button><div class="sact"><button type="button" class="linkbtn" data-act="twho" data-id="' + t.id + '">' + (t.who ? "Change name" : "Add a name") + '</button><button type="button" class="linkbtn' + (armed === "t" + t.id ? " armed" : "") + '" data-act="tdel" data-id="' + t.id + '">' + (armed === "t" + t.id ? "Tap again to confirm" : "Remove") + '</button></div></div>';
+    });
+    h += '</section>';
+  });
+  h += '<section class="card"><h2>Add a task</h2><div class="field"><label for="nt_t">Task</label><input type="text" id="nt_t" maxlength="70" autocomplete="off" placeholder="For example: Collect the cake"></div><div class="two"><div class="field"><label for="nt_w">When</label><select id="nt_w">' + opt([["day before","Day before"],["on the day","On the day"]], "day before") + '</select></div><div class="field"><label for="nt_who">Who (optional)</label><input type="text" id="nt_who" maxlength="25" autocomplete="off"></div></div><button type="button" class="btn soft" data-act="tadd">Add task</button><button type="button" class="linkbtn left" data-act="tfrommenu">Add tasks from my menu</button></section>';
+  h += '<button type="button" class="btn soft" data-act="cptasks">Copy the task list as text</button>';
+  return h;
+}
+function savedHtml(){
+  var h = '<section class="card"><h2>My get-togethers</h2>';
+  if(!S.plans.length) h += '<p class="hint">Nothing saved yet.</p>';
+  S.plans.forEach(function(p){
+    h += '<div class="saved"><div class="t">' + esc(planTitle(p)) + (p.id === S.cur ? " (open)" : "") + '</div><div class="m">' + esc(dtxt(p.date)) + ' &middot; ' + p.adults + ' adults, ' + p.kids + ' kids &middot; ' + p.dishes.length + ' dishes</div><div class="acts"><button type="button" class="linkbtn" data-act="open" data-id="' + p.id + '">Open</button><button type="button" class="linkbtn" data-act="reuse" data-id="' + p.id + '">Reuse</button><button type="button" class="linkbtn' + (armed === "p" + p.id ? " armed" : "") + '" data-act="pdel" data-id="' + p.id + '">' + (armed === "p" + p.id ? "Tap again to confirm" : "Delete") + '</button></div></div>';
+  });
+  h += '</section><button type="button" class="btn primary" data-act="newplan">Start a new get-together</button>';
+  h += '<p class="note">Everything stays on this phone. "Reuse" copies a plan with the ticks cleared, so you can change the date and number of guests.</p>';
+  return h;
+}
+function render(){
+  var NAV = [["plan","Plan"],["menu","Menu"],["shop","Shop"],["tasks","Tasks"],["saved","Saved"]];
+  $("#main").innerHTML = screen === "plan" ? planHtml() : screen === "menu" ? menuHtml() : screen === "shop" ? shopHtml() : screen === "tasks" ? tasksHtml() : savedHtml();
+  $("#nav").innerHTML = NAV.map(function(n){ return '<button type="button" data-nav="' + n[0] + '"' + (screen === n[0] ? ' aria-current="page"' : "") + '>' + n[1] + '</button>'; }).join("");
+  $("#hSub").textContent = { plan:"Who is coming and what is the occasion?", menu:"Choose the dishes and what goes in them.", shop:"Tick items as you buy them.", tasks:"Who does what, before and on the day.", saved:"Plans saved on this phone." }[screen];
+}
+
+/* ---------- text exports ---------- */
+function shopText(p){
+  var t = [planTitle(p) + " - shopping list", dtxt(p.date) + " - " + fnum(portions(p)) + " portions"], cs = "";
+  lines(p).forEach(function(l){ if(p.have[l.key]) return; if(l.sect !== cs){ cs = l.sect; t.push("", cs); } t.push((p.bought[l.key] ? "[x] " : "[ ] ") + l.n + " - " + qtxt(l)); });
+  return t.join("\n");
+}
+function taskText(p){
+  var t = [planTitle(p) + " - tasks"];
+  ["day before","on the day"].forEach(function(w){ t.push("", w === "day before" ? "Day before" : "On the day"); p.tasks.filter(function(x){ return x.when === w; }).forEach(function(x){ t.push((x.done ? "[x] " : "[ ] ") + x.t + (x.who ? " (" + x.who + ")" : "")); }); });
+  return t.join("\n");
+}
+function planText(p){
+  var t = [planTitle(p), dtxt(p.date), p.adults + " adults, " + p.kids + " kids (" + fnum(portions(p)) + " portions with " + p.buf + "% extra)", "", "Menu"];
+  p.dishes.forEach(function(d){ t.push("- " + d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order outside" : "someone brings") + ")")); });
+  return t.join("\n") + "\n\n" + shopText(p) + "\n\n" + taskText(p);
+}
+
+/* ---------- actions ---------- */
+function dishById(p, id){ return p.dishes.filter(function(d){ return d.id === +id; })[0]; }
+document.addEventListener("click", function(e){
+  var n = e.target.closest("[data-nav]");
+  if(n){ screen = n.dataset.nav; editKey = null; if(screen !== "plan" && draft && cur()) draft = null; render(); window.scrollTo(0, 0); return; }
+  var b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
+  var act = b.dataset.act, p = cur();
+  if(act === "start"){
+    var o = draft; var np = newPlan({ occ:o.occ, date:o.date, adults:ni(o.adults, 10), kids:ni(o.kids, 0), mix:o.mix, meal:o.meal, buf:+o.buf, kidw:+o.kidw, ans:o.ans });
+    S.plans.unshift(np); S.cur = np.id; draft = null; save(); screen = "menu"; render(); window.scrollTo(0, 0); toast("Plan started");
+  }
+  else if(act === "cancelnew"){ draft = null; render(); }
+  else if(act === "newplan"){ draft = defaultsDraft(); screen = "plan"; render(); window.scrollTo(0, 0); }
+  else if(act === "goplan"){ screen = "plan"; render(); }
+  else if(act === "gomenu"){ screen = "menu"; render(); window.scrollTo(0, 0); }
+  else if(!p){ return; }
+  else if(act === "sdadd"){ addDishFromDb(p, b.dataset.n); save(); render(); }
+  else if(act === "sdskip"){ p.skipD.push(b.dataset.n); save(); render(); }
+  else if(act === "sdall"){ var S1 = suggest(p), have = p.dishes.map(function(d){ return lc(d.name); }); S1.dishes.forEach(function(nm){ if(have.indexOf(lc(nm)) < 0 && p.skipD.indexOf(nm) < 0) addDishFromDb(p, nm); }); save(); render(); }
+  else if(act === "siadd"){ var it = suggest(p).items.filter(function(i){ return i[0] === b.dataset.n; })[0]; if(it){ addItem(p, it); save(); render(); } }
+  else if(act === "siskip"){ p.skipI.push(b.dataset.n); save(); render(); }
+  else if(act === "dbadd"){ var v = $("#dbsel").value; if(!v){ toast("Choose a dish first."); return; } addDishFromDb(p, v); save(); render(); toast("Added " + v); }
+  else if(act === "cdadd"){ var nm = clean($("#cdish").value, 40); if(!nm){ toast("Type the dish name first."); return; } var nd = { id:nid(), name:nm, how:"home", ing:[{ id:nid(), n:"", q:100, u:"g", mode:"pp", sect:"Other" }] }; p.dishes.push(nd); openD[nd.id] = 1; save(); render(); toast("Added " + nm + ". Now add its ingredients."); }
+  else if(act === "dishdel"){ var did = +b.dataset.id; arm("d" + did, function(){ p.dishes = p.dishes.filter(function(d){ return d.id !== did; }); save(); render(); toast("Removed"); }); }
+  else if(act === "ingadd"){ var d = dishById(p, b.dataset.id); if(d){ d.ing.push({ id:nid(), n:"", q:100, u:"g", mode:"pp", sect:"Other" }); openD[d.id] = 1; save(); render(); } }
+  else if(act === "ingdel"){ var d2 = dishById(p, b.dataset.id); if(d2){ d2.ing = d2.ing.filter(function(x){ return x.id !== +b.dataset.iid; }); save(); render(); } }
+  else if(act === "niadd"){ var nm2 = clean($("#ni_n").value, 40), q = num($("#ni_q").value, 0); if(!nm2){ toast("Type the item name first."); return; } if(!(q > 0)){ toast("Quantity should be a number."); return; } addItem(p, [nm2, q, $("#ni_u").value, "fix", "Other"]); save(); render(); }
+  else if(act === "itemdel"){ p.items = p.items.filter(function(x){ return x.id !== +b.dataset.id; }); save(); render(); }
+  else if(act === "bought"){ var k = b.dataset.k; if(p.bought[k]) delete p.bought[k]; else p.bought[k] = true; save(); render(); }
+  else if(act === "have"){ var k2 = b.dataset.k; if(p.have[k2]) delete p.have[k2]; else { p.have[k2] = true; delete p.bought[k2]; } save(); render(); }
+  else if(act === "edit"){ editKey = b.dataset.k; render(); var el = $("#shed"); if(el){ el.focus(); el.select(); } }
+  else if(act === "edcancel"){ editKey = null; render(); }
+  else if(act === "edreset"){ delete p.ovr[b.dataset.k]; save(); render(); }
+  else if(act === "edsave"){ var val = num($("#shed").value, -1); if(!(val > 0)){ toast("Enter a number above zero."); return; } p.ovr[b.dataset.k] = toBase(b.dataset.kind, val, b.dataset.u); editKey = null; save(); render(); }
+  else if(act === "cpshop"){ copy(shopText(p)); }
+  else if(act === "cptasks"){ copy(taskText(p)); }
+  else if(act === "cpplan"){ copy(planText(p)); }
+  else if(act === "print"){ try{ window.print(); }catch(x){ toast("Printing is not available here."); } }
+  else if(act === "ttick"){ var t = p.tasks.filter(function(x){ return x.id === +b.dataset.id; })[0]; if(t){ t.done = !t.done; save(); render(); } }
+  else if(act === "twho"){ var t2 = p.tasks.filter(function(x){ return x.id === +b.dataset.id; })[0]; if(t2){ var w = window.prompt ? window.prompt("Who will do this?", t2.who || "") : null; if(w !== null && w !== undefined){ t2.who = clean(w, 25); save(); render(); } } }
+  else if(act === "tdel"){ var tid = +b.dataset.id; arm("t" + tid, function(){ p.tasks = p.tasks.filter(function(x){ return x.id !== tid; }); save(); render(); }); }
+  else if(act === "tadd"){ var tt = clean($("#nt_t").value, 70); if(!tt){ toast("Type the task first."); return; } p.tasks.push({ id:nid(), t:tt, who:clean($("#nt_who").value, 25), when:$("#nt_w").value, done:false }); save(); render(); }
+  else if(act === "tfrommenu"){
+    var have2 = p.tasks.map(function(x){ return lc(x.t); }), added = 0;
+    function T(txt, when){ if(have2.indexOf(lc(txt)) < 0){ p.tasks.push({ id:nid(), t:txt, who:"", when:when, done:false }); have2.push(lc(txt)); added++; } }
+    p.dishes.forEach(function(d){
+      if(d.how === "order"){ T("Place the order for " + d.name, "day before"); T("Collect " + d.name, "on the day"); return; }
+      if(d.how === "bring"){ T("Confirm who brings " + d.name, "day before"); return; }
+      var meat = d.ing.some(function(x){ return x.sect === "Meat"; }); if(meat) T("Marinate the " + lc(d.name).replace(/ curry$/, "") + " meat", "day before");
+      if(/idli|dosa/i.test(d.name)) T("Soak rice and dal and grind the batter", "day before");
+      if(/payasam|halwa|gulab/i.test(d.name)) T("Prepare " + d.name, "day before");
+    });
+    save(); render(); toast(added ? added + " tasks added" : "No new tasks to add");
+  }
+  else if(act === "open"){ S.cur = +b.dataset.id; save(); screen = "plan"; render(); window.scrollTo(0, 0); }
+  else if(act === "reuse"){
+    var src = S.plans.filter(function(x){ return x.id === +b.dataset.id; })[0]; if(!src) return;
+    var cp = JSON.parse(JSON.stringify(src)); cp.id = nid(); cp.name = (planTitle(src) + " (copy)").slice(0, 40); cp.date = ""; cp.bought = {}; cp.have = {}; cp.ovr = {}; cp.tasks.forEach(function(x){ x.done = false; });
+    S.plans.unshift(cp); S.cur = cp.id; save(); screen = "plan"; render(); window.scrollTo(0, 0); toast("Copied. Change the date and guests.");
+  }
+  else if(act === "pdel"){ var pid = +b.dataset.id; arm("p" + pid, function(){ S.plans = S.plans.filter(function(x){ return x.id !== pid; }); if(S.cur === pid) S.cur = S.plans.length ? S.plans[0].id : null; save(); render(); toast("Deleted"); }); }
+});
+function onInput(e){
+  var el = e.target, p = cur();
+  if(el.dataset.g){
+    var o = draft || p; if(!o) return;
+    var k = el.dataset.g, v = el.value;
+    if(k === "adults" || k === "kids") o[k] = ni(v, 0); else if(k === "buf" || k === "kidw") o[k] = +v; else o[k] = k === "name" ? clean(v, 40) : v;
+    if(e.type === "change" && (k === "occ" || k === "mix" || k === "meal")){ if(!draft) save(); render(); return; }
+    if(!draft) save();
+    if(e.type === "change" && (k === "adults" || k === "kids")) { if(!draft) render(); }
+  }
+  else if(el.dataset.a){ var o2 = draft || p; if(!o2) return; o2.ans = o2.ans || {}; o2.ans[el.dataset.a] = el.value; if(!draft) save(); if(e.type === "change" && !draft) render(); }
+  else if(el.dataset.d && p){ var d = dishById(p, el.dataset.id); if(!d) return; if(el.dataset.d === "name") d.name = clean(el.value, 40); else { d.how = el.value; save(); render(); return; } save(); }
+  else if(el.dataset.i && p){
+    var d3 = dishById(p, el.dataset.id), x = d3 && d3.ing.filter(function(y){ return y.id === +el.dataset.iid; })[0]; if(!x) return;
+    var f = el.dataset.i; if(f === "n") x.n = clean(el.value, 40); else if(f === "q") x.q = num(el.value, 0); else x[f] = el.value; save();
+  }
+  else if(el.dataset.t && p){
+    var it = p.items.filter(function(y){ return y.id === +el.dataset.id; })[0]; if(!it) return;
+    var f2 = el.dataset.t; if(f2 === "n") it.n = clean(el.value, 40); else if(f2 === "q") it.q = num(el.value, 0); else it[f2] = el.value; save();
+  }
+}
+document.addEventListener("toggle", function(e){ var t = e.target; if(t.dataset && t.dataset.did){ if(t.open) openD[t.dataset.did] = 1; else delete openD[t.dataset.did]; } }, true);
+document.addEventListener("input", function(e){ if(e.target.matches("input[type=text],input[type=date]")) onInput(e); });
+document.addEventListener("change", function(e){ onInput(e); });
+
+load(); render();
+})();
+
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>

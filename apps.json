@@ -1,0 +1,52 @@
+[
+  {
+    "id": "todo",
+    "name": "To-Do List",
+    "desc": "Add tasks, set daily routines, group them by category, and set a goal time and deadline. Tick tasks off when done."
+  },
+  {
+    "id": "timetable",
+    "name": "Timetable",
+    "desc": "Make a weekly timetable for school, college, tuition or work. Add periods with times, subjects and save or print it"
+  },
+  {
+    "id": "bmi",
+    "name": "BMI Calculator",
+    "desc": "Check your BMI with Indian ranges, keep a history to track progress, and get simple tips for better health."
+  },
+  {
+    "id": "split",
+    "name": "Split Bill Calculator",
+    "desc": "Share a dinner, trip or taxi fairly. Split equally or by items, add tax and tip, and copy a summary for WhatsApp."
+  },
+  {
+    "id": "picker",
+    "name": "Random Picker",
+    "desc": "Enter a list of names and get a fair, random order. Useful for turns, speaking order and volunteers. Save groups to use again."
+  },
+  {
+    "id": "bio",
+    "name": "Bio Page Maker",
+    "desc": "Answer a few simple questions and get a neat one-page bio for work, church, teaching or volunteering. Preview, change, then save."
+  },
+  {
+    "id": "event",
+    "name": "Event Page Maker",
+    "desc": "Make a neat one-page invitation for a birthday, wedding, church programme or get-together. Add photos, venue and a map link."
+  },
+  {
+    "id": "qr",
+    "name": "QR Code Maker",
+    "desc": "Turn a link, Wi-Fi, WhatsApp message, contact card or UPI payment into a QR code. Save it as a picture to print or share."
+  },
+  {
+    "id": "med",
+    "name": "Medicine Checklist",
+    "desc": "A large, simple daily list of medicines to tick off, with stock counts, appointments and phone reminders. Good for parents and grandparents."
+  },
+  {
+    "id": "gt",
+    "name": "Get-together Planner",
+    "desc": "Plan a family get-together: guests, menu, shopping list with ingredients, and a task list for the day before. Tick items as you buy them."
+  }
+]

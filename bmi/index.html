@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SK Toolkit">
+<title>BMI Calculator - SK Free Toolkit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: one calm column. Calculate / History / Settings in a text-only bottom bar. */
+  :root{
+    color-scheme: light;
+    --ground:#f4f3f8; --surface:#ffffff; --sunken:#eceaf4;
+    --ink:#19171f; --ink-2:#4b4757; --ink-3:#6b6780; --line:#e3e0ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafe;
+    --c-under:#2563eb; --c-ok:#0f9d63; --c-over:#b76a08; --c-obese:#c62f3d;
+    --warn-soft:#fdf2df; --bad:#c62f3d;
+    --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+      --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+      --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+      --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+      --warn-soft:#3a2f17; --bad:#ff7a85;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+    --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+    --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+    --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+    --warn-soft:#3a2f17; --bad:#ff7a85;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5}
+  .app{max-width:38rem;margin:0 auto;padding:14px 18px 7.5rem}
+  h1{font-size:1.9rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  h2{font-size:1.1rem;font-weight:800;margin:0 0 12px}
+  p{margin:0}
+  .sub{color:var(--ink-2)}
+  .homelink{display:inline-flex;align-items:center;min-height:2.6rem;margin:0 0 4px -4px;padding:0 12px 0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.95rem;text-decoration:none}
+  .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{margin:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
+  input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.soft{background:var(--accent-soft);color:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+  .btn.danger.armed{background:var(--bad);color:var(--surface)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--ink-3);font-size:.9rem}
+  .err{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  /* result */
+  .bignum{font-size:4.2rem;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .catname{font-size:1.35rem;font-weight:800;margin-top:2px}
+  .t-0{color:var(--c-under)} .t-1{color:var(--c-ok)} .t-2{color:var(--c-over)} .t-3{color:var(--c-obese)}
+  .scale{position:relative;margin-top:14px}
+  .bar{display:flex;height:14px;border-radius:7px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  .s-0{background:var(--c-under)} .s-1{background:var(--c-ok)} .s-2{background:var(--c-over)} .s-3{background:var(--c-obese)}
+  .mark{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;background:var(--ink);border:2px solid var(--surface);border-radius:4px}
+  .ticks{position:relative;height:1.3rem;margin-top:8px;font-size:.75rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .ticks span{position:absolute;transform:translateX(-50%)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--ink-2)}
+  .legend span::before{content:"";display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend .l-0::before{background:var(--c-under)} .legend .l-1::before{background:var(--c-ok)} .legend .l-2::before{background:var(--c-over)} .legend .l-3::before{background:var(--c-obese)}
+  dl.facts{margin:0;display:flex;flex-direction:column;gap:10px}
+  dl.facts div{display:flex;flex-direction:column}
+  dl.facts dt{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+  dl.facts dd{margin:0;font-weight:700;font-size:1.05rem}
+  ul.tips{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:9px;color:var(--ink-2)}
+  ul.tips b{color:var(--ink)}
+  .note{background:var(--sunken);border-radius:14px;padding:14px 16px;color:var(--ink-2);font-size:.9rem}
+  /* history */
+  .hist{display:flex;flex-direction:column}
+  .hrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+  .hrow:first-child{border-top:0;padding-top:0}
+  .hrow .d{font-weight:800}
+  .hrow .m{color:var(--ink-2);font-size:.9rem;font-variant-numeric:tabular-nums}
+  .hrow .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:6px 0 6px 12px;cursor:pointer;text-align:right}
+  .linkbtn.armed{color:var(--bad)}
+  svg.chart{width:100%;height:auto;display:block}
+  .ax{fill:var(--ink-3);font:11px var(--font)}
+  .axv{fill:var(--ink);font:700 12px var(--font)}
+  .grid{stroke:var(--line);stroke-width:1}
+  .band{fill:var(--c-ok);opacity:.14}
+  .bandt{fill:var(--c-ok);font:700 10px var(--font)}
+  .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+  .sumrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  /* settings */
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  legend{font-weight:800;font-size:1.1rem;padding:0;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:3rem;padding:8px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .opt input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
+  /* bottom bar */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
+  .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="homelink" href="../">&lsaquo; SK Free Toolkit</a>
+    <h1 id="hTitle">BMI Calculator</h1>
+    <p class="sub" id="hSub">Check your BMI and keep track of it over time.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div class="nav-in" id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var LOCALE = "en-IN", KEY = "skft.bmi.v1";
+var S = { units:"metric", ranges:"india", hcm:0, entries:[] };
+var screen = "calc", cur = null, backupText = "";
+
+function load(){
+  try{
+    var r = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(r && typeof r === "object"){
+      if(r.units === "imperial") S.units = "imperial";
+      if(r.ranges === "who") S.ranges = "who";
+      if(+r.hcm > 0) S.hcm = +r.hcm;
+      if(Array.isArray(r.entries)) S.entries = r.entries.filter(okEntry);
+    }
+  }catch(e){}
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function okEntry(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && +e.h > 0 && +e.w > 0; }
+
+function $(s,r){ return (r||document).querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function pad(n){ return n < 10 ? "0"+n : ""+n; }
+function dkey(d){ d = d || new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function pkey(k){ var p = k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function dshort(k,y){ return pkey(k).toLocaleDateString(LOCALE, y ? {day:"numeric",month:"short",year:"numeric"} : {day:"numeric",month:"short"}); }
+function fmt(n,d){ return n.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function bmiOf(h,w){ var m = h/100; return w/(m*m); }
+function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 1800); }
+
+/* ranges */
+var CATS = ["Underweight","Healthy","Overweight","Obese"];
+function bands(){ return S.ranges === "india" ? {cut:[18.5,23,25], hi:22.9} : {cut:[18.5,25,30], hi:24.9}; }
+function classify(b){ var c = bands().cut; return b < c[0] ? 0 : b < c[1] ? 1 : b < c[2] ? 2 : 3; }
+function rangeText(){
+  return S.ranges === "india"
+    ? "Underweight below 18.5. Healthy 18.5 to 22.9. Overweight 23 to 24.9. Obese 25 and above."
+    : "Underweight below 18.5. Healthy 18.5 to 24.9. Overweight 25 to 29.9. Obese 30 and above.";
+}
+
+/* units */
+function wtxt(kg){ return S.units === "imperial" ? fmt(kg/0.45359237,0)+" lb" : fmt(kg,1)+" kg"; }
+function dtxt(kg){ return S.units === "imperial" ? fmt(kg/0.45359237,1)+" lb" : fmt(kg,1)+" kg"; }
+
+/* advice */
+var TIPS = {
+  0:[ "Eat <b>three regular meals</b> and two healthy snacks such as nuts, banana, curd or boiled eggs.",
+      "Include <b>protein at every meal</b>: dal, pulses, paneer, milk, eggs, fish or chicken.",
+      "Add healthy energy with whole grains, nuts, seeds and a little ghee or oil.",
+      "Do <b>light strength exercise</b> a few times a week so the weight you gain is muscle.",
+      "If you have lost weight without trying, or feel weak or tired, <b>see a doctor</b>." ],
+  1:[ "Keep up your current routine and <b>check your weight once a month</b>.",
+      "Fill half your plate with vegetables and fruit, a quarter with whole grains such as millets, brown rice or whole wheat, and a quarter with dal, pulses, eggs, curd, fish or chicken.",
+      "Stay active for <b>about 30 minutes on most days</b>." ],
+  2:[ "Aim for <b>slow, steady loss</b>, around half a kilogram a week at most. Avoid crash diets.",
+      "Fill <b>half your plate with vegetables</b>. Cut down on white rice, maida, sweets and fried snacks.",
+      "Swap sugary drinks, packaged juice and tea with extra sugar for <b>water or buttermilk</b>.",
+      "Walk briskly for 30 minutes a day, building up to <b>at least 150 minutes a week</b>.",
+      "Eat slowly, use a smaller plate, and avoid eating in front of a screen." ],
+  3:[ "Start small. A <b>10-minute walk after meals</b> is a good first step.",
+      "Fill <b>half your plate with vegetables</b>. Cut down on white rice, maida, sweets, fried and packaged food.",
+      "Replace sugary drinks and juice with <b>water or buttermilk</b>.",
+      "Build up to <b>150 minutes of brisk walking a week</b>, or any activity you enjoy.",
+      "<b>Talk to a doctor</b> to check blood sugar, blood pressure and cholesterol, and to plan a safe way forward." ]
+};
+var ALL = [
+  "Sleep <b>7 to 8 hours</b> a night.",
+  "Drink water through the day.",
+  "Eat less salt, and fewer packaged and fried foods.",
+  "Make time to rest and relax, such as a short walk, prayer or quiet time.",
+  "Have a <b>health check-up once a year</b>."
+];
+function ul(a){ return '<ul class="tips">' + a.map(function(t){ return "<li>"+t+"</li>"; }).join("") + "</ul>"; }
+
+/* ---------- Calculate ---------- */
+function scrCalc(){
+  var imp = S.units === "imperial", h = S.hcm, ft = "", inch = "", hv = "";
+  if(h > 0){
+    if(imp){ var ti = Math.round(h/2.54); ft = Math.floor(ti/12); inch = ti % 12; }
+    else hv = Math.round(h*10)/10;
+  }
+  var heightHtml = imp
+    ? '<div class="row2"><div class="field"><label for="ft">Height (feet)</label><input id="ft" type="number" inputmode="numeric" min="0" step="1" value="'+ft+'"></div>' +
+      '<div class="field"><label for="inch">Inches</label><input id="inch" type="number" inputmode="decimal" min="0" step="0.5" value="'+inch+'"></div></div>'
+    : '<div class="field"><label for="hcm">Height (cm)</label><input id="hcm" type="number" inputmode="decimal" min="0" step="0.1" value="'+hv+'" placeholder="for example 165"></div>';
+  var weightHtml = '<div class="field"><label for="wt">Weight ('+(imp?"lb":"kg")+')</label><input id="wt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="'+(imp?"for example 150":"for example 68")+'"></div>';
+  return '<section class="card"><h2>Your details</h2>'+heightHtml+weightHtml+'</section><div id="result"></div>';
+}
+function readInputs(){
+  var imp = S.units === "imperial", h, w;
+  if(imp){
+    var ft = parseFloat($("#ft").value), inch = parseFloat($("#inch").value), lb = parseFloat($("#wt").value);
+    if(isNaN(inch)) inch = 0;
+    h = isNaN(ft) ? NaN : (ft*12 + inch)*2.54;
+    w = isNaN(lb) ? NaN : lb*0.45359237;
+    return { h:h, w:w, blank: isNaN(ft) && isNaN(lb) };
+  }
+  h = parseFloat($("#hcm").value); w = parseFloat($("#wt").value);
+  return { h:h, w:w, blank: isNaN(h) && isNaN(w) };
+}
+function scale(b){
+  var c = bands().cut, lo = 15, hi = 40;
+  function p(v){ return Math.max(0, Math.min(1, (v-lo)/(hi-lo)))*100; }
+  var seg = [[lo,c[0]],[c[0],c[1]],[c[1],c[2]],[c[2],hi]].map(function(s,i){
+    return '<i class="s-'+i+'" style="width:'+(p(s[1])-p(s[0]))+'%"></i>';
+  }).join("");
+  var ticks = c.map(function(v){ return '<span style="left:'+p(v)+'%">'+v+'</span>'; }).join("");
+  return '<div class="scale"><div class="bar">'+seg+'</div><div class="mark" style="left:'+p(b)+'%"></div>' +
+         '<div class="ticks">'+ticks+'</div></div>' +
+         '<div class="legend"><span class="l-0">Underweight</span><span class="l-1">Healthy</span><span class="l-2">Overweight</span><span class="l-3">Obese</span></div>';
+}
+function update(){
+  var box = $("#result"); if(!box) return;
+  var r = readInputs();
+  cur = null;
+  if(r.blank){ box.innerHTML = '<section class="card"><p class="hint">Enter your height and weight to see your BMI.</p></section>'; return; }
+  var imp = S.units === "imperial";
+  if(!(r.h >= 80 && r.h <= 250)){
+    box.innerHTML = '<div class="err">Please check the height. It should be between '+(imp?"2 ft 8 in and 8 ft 2 in":"80 and 250 cm")+'.</div>'; return;
+  }
+  if(!(r.w >= 15 && r.w <= 350)){
+    box.innerHTML = '<div class="err">Please check the weight. It should be between '+(imp?"33 and 770 lb":"15 and 350 kg")+'.</div>'; return;
+  }
+  var b = Math.round(bmiOf(r.h, r.w)*10)/10, k = classify(b), m = r.h/100, bd = bands();
+  var lo = 18.5*m*m, hi = bd.hi*m*m, delta;
+  if(b < 18.5) delta = "Gain about "+dtxt(lo - r.w);
+  else if(b >= bd.cut[1]) delta = "Lose about "+dtxt(r.w - hi);
+  else delta = "You are in the healthy range";
+  cur = { h:r.h, w:r.w, bmi:b };
+  box.innerHTML =
+    '<section class="card"><h2>Your result</h2>' +
+    '<div><div class="bignum t-'+k+'">'+fmt(b,1)+'</div><div class="catname t-'+k+'">'+CATS[k]+'</div></div>' +
+    scale(b) +
+    '<dl class="facts"><div><dt>Healthy weight for your height</dt><dd>'+wtxt(lo)+' to '+wtxt(hi)+'</dd></div>' +
+    '<div><dt>To reach the healthy range</dt><dd>'+delta+'</dd></div></dl>' +
+    '<button class="btn primary" data-act="save">Save this reading</button></section>' +
+    '<section class="card"><h2>What you can do</h2>'+ul(TIPS[k])+'</section>' +
+    '<section class="card"><h2>For everyone</h2>'+ul(ALL)+'</section>' +
+    '<p class="note">BMI is a rough guide, not a medical diagnosis. It does not show muscle, age or body type. Please speak to a doctor for health advice.</p>';
+}
+
+/* ---------- History ---------- */
+function sorted(){ return S.entries.slice().sort(function(a,b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
+function chart(E){
+  var W = 340, H = 210, L = 34, R = 14, T = 16, B = 30, bd = bands(), lo = 18.5, hi = bd.cut[1];
+  var vals = E.map(function(e){ return e.bmi; });
+  var ymin = Math.floor(Math.min.apply(null, vals.concat([lo])) - 1), ymax = Math.ceil(Math.max.apply(null, vals.concat([hi])) + 1);
+  var t0 = pkey(E[0].d).getTime(), t1 = pkey(E[E.length-1].d).getTime(), one = E.length < 2 || t1 === t0;
+  function X(t){ return one ? L + (W-L-R)/2 : L + (t-t0)/(t1-t0)*(W-L-R); }
+  function Y(v){ return T + (ymax-v)/(ymax-ymin)*(H-T-B); }
+  var step = Math.max(1, Math.ceil((ymax-ymin)/4)), g = "", v;
+  for(v = ymin; v <= ymax; v += step){ g += '<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="ax" x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>'; }
+  var band = '<rect class="band" x="'+L+'" y="'+Y(hi)+'" width="'+(W-L-R)+'" height="'+(Y(lo)-Y(hi))+'"/><text class="bandt" x="'+(W-R-4)+'" y="'+(Y(hi)+12)+'" text-anchor="end">Healthy</text>';
+  var pts = E.map(function(e){ return [X(pkey(e.d).getTime()), Y(e.bmi)]; });
+  var path = pts.length > 1 ? '<path class="line" d="M'+pts.map(function(p){ return p[0].toFixed(1)+" "+p[1].toFixed(1); }).join(" L")+'"/>' : "";
+  var r = E.length > 20 ? 2.5 : 4;
+  var dots = pts.map(function(p,i){ return '<circle class="dot" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(i === pts.length-1 ? 5.5 : r)+'"/>'; }).join("");
+  var lp = pts[pts.length-1], below = E.length > 1 && E[E.length-1].bmi <= E[E.length-2].bmi;
+  var lab = '<text class="axv" x="'+(lp[0]+6).toFixed(1)+'" y="'+(below ? lp[1]+22 : lp[1]-12).toFixed(1)+'" text-anchor="end">'+fmt(E[E.length-1].bmi,1)+'</text>';
+  var xl = one
+    ? '<text class="ax" x="'+(L+(W-L-R)/2)+'" y="'+(H-8)+'" text-anchor="middle">'+dshort(E[0].d)+'</text>'
+    : '<text class="ax" x="'+L+'" y="'+(H-8)+'" text-anchor="start">'+dshort(E[0].d)+'</text><text class="ax" x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">'+dshort(E[E.length-1].d)+'</text>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="BMI over time">'+g+band+path+dots+lab+xl+'</svg>';
+}
+function scrHist(){
+  var E = sorted();
+  if(!E.length) return '<section class="card"><h2>No readings yet</h2><p class="hint">Calculate your BMI and tap Save this reading. Your readings will appear here with a chart so you can see your progress.</p></section>';
+  var first = E[0], last = E[E.length-1], ch = last.bmi - first.bmi, k = classify(last.bmi);
+  var chTxt = E.length < 2 ? "Save more readings" : (Math.abs(ch) < 0.05 ? "No change" : (ch < 0 ? "Down " : "Up ") + fmt(Math.abs(ch),1));
+  var rows = E.slice().reverse().map(function(e){
+    var c = classify(e.bmi);
+    return '<div class="hrow"><div class="d">'+esc(dshort(e.d,true))+'</div><div class="v t-'+c+'">'+fmt(e.bmi,1)+'</div>' +
+           '<div class="m">'+esc(wtxt(e.w))+' &middot; '+CATS[c]+'</div><button class="linkbtn" data-act="del" data-d="'+esc(e.d)+'">Delete</button></div>';
+  }).join("");
+  return '<section class="card"><h2>BMI over time</h2>'+chart(E)+
+    (E.length < 2 ? '<p class="hint">Save readings on different days to see a trend.</p>' : "")+
+    '<div class="sumrow"><dl class="facts"><div><dt>Latest</dt><dd class="t-'+k+'">'+fmt(last.bmi,1)+' &middot; '+CATS[k]+'</dd></div></dl>' +
+    '<dl class="facts"><div><dt>Since first</dt><dd>'+chTxt+'</dd></div></dl></div></section>' +
+    '<section class="card"><h2>All readings</h2><div class="hist">'+rows+'</div></section>';
+}
+
+/* ---------- Settings ---------- */
+function scrSet(){
+  function opt(name,val,label){ return '<label class="opt"><input type="radio" name="'+name+'" value="'+val+'"'+(S[name === "units" ? "units" : "ranges"] === val ? " checked" : "")+'><span>'+label+'</span></label>'; }
+  return '<section class="card"><fieldset><legend>Units</legend>'+opt("units","metric","Metric (cm, kg)")+opt("units","imperial","Imperial (feet, inches, lb)")+'</fieldset></section>' +
+    '<section class="card"><fieldset><legend>BMI ranges</legend>'+opt("ranges","india","Indian ranges (recommended)")+opt("ranges","who","Standard (WHO) ranges")+'</fieldset>' +
+    '<p class="hint">'+rangeText()+'</p></section>' +
+    '<section class="card"><h2>Backup and restore</h2><p class="hint">Your readings are saved only on this phone. Make a backup so you do not lose them if the browser data is cleared.</p>' +
+    '<button class="btn soft" data-act="backup">Show my backup</button>' +
+    (backupText ? '<textarea id="bk" readonly aria-label="Backup text">'+esc(backupText)+'</textarea><p class="hint">Copy this text and keep it somewhere safe, such as a WhatsApp message to yourself.</p>' : "") +
+    '<div class="field"><label for="rs">To restore, paste your backup here</label><textarea id="rs" placeholder="Paste backup text"></textarea></div>' +
+    '<button class="btn soft" data-act="restore">Restore from backup</button></section>' +
+    '<section class="card"><h2>Delete everything</h2><p class="hint">Removes all saved readings from this phone.</p><button class="btn danger" data-act="wipe">Delete all readings</button></section>';
+}
+
+/* ---------- shell ---------- */
+var TITLES = { calc:["BMI Calculator","Check your BMI and keep track of it over time."], hist:["History","Your saved readings and progress."], set:["Settings","Units, ranges and backup."] };
+function render(){
+  $("#hTitle").textContent = TITLES[screen][0]; $("#hSub").textContent = TITLES[screen][1];
+  $("#main").innerHTML = screen === "calc" ? scrCalc() : screen === "hist" ? scrHist() : scrSet();
+  var n = [["calc","Calculate"],["hist","History"],["set","Settings"]];
+  $("#nav").innerHTML = n.map(function(x){ return '<button data-nav="'+x[0]+'"'+(x[0] === screen ? ' aria-current="page"' : "")+'>'+x[1]+'</button>'; }).join("");
+  if(screen === "calc") update();
+  window.scrollTo(0,0);
+}
+function arm(b, fn){
+  if(b.dataset.armed){ fn(); return; }
+  b.dataset.armed = "1"; var o = b.textContent; b.textContent = "Tap again to confirm"; b.classList.add("armed");
+  setTimeout(function(){ if(b.isConnected){ delete b.dataset.armed; b.textContent = o; b.classList.remove("armed"); } }, 3000);
+}
+function doSave(){
+  if(!cur) return;
+  var k = dkey();
+  S.entries = S.entries.filter(function(e){ return e.d !== k; });
+  S.entries.push({ d:k, h:Math.round(cur.h*10)/10, w:Math.round(cur.w*10)/10, bmi:Math.round(cur.bmi*10)/10 });
+  S.hcm = Math.round(cur.h*10)/10; save(); toast("Reading saved");
+}
+document.addEventListener("click", function(ev){
+  var n = ev.target.closest("[data-nav]");
+  if(n){ screen = n.getAttribute("data-nav"); render(); return; }
+  var b = ev.target.closest("[data-act]"); if(!b) return;
+  var a = b.getAttribute("data-act");
+  if(a === "save") doSave();
+  else if(a === "del") arm(b, function(){ var d = b.getAttribute("data-d"); S.entries = S.entries.filter(function(e){ return e.d !== d; }); save(); render(); });
+  else if(a === "backup"){
+    backupText = JSON.stringify({ app:"skft-bmi", version:1, ranges:S.ranges, units:S.units, entries:sorted() });
+    render();
+    try{ var t = $("#bk"); if(t){ t.focus(); t.select(); } if(navigator.clipboard) navigator.clipboard.writeText(backupText).then(function(){ toast("Copied"); }, function(){}); }catch(e){}
+  }
+  else if(a === "restore") arm(b, function(){
+    var raw = ($("#rs").value || "").trim(), obj;
+    try{ obj = JSON.parse(raw); }catch(e){ toast("That backup could not be read"); return; }
+    var list = (obj && Array.isArray(obj.entries) ? obj.entries : []).filter(okEntry).map(function(e){ return { d:e.d, h:+e.h, w:+e.w, bmi:Math.round(bmiOf(+e.h,+e.w)*10)/10 }; });
+    if(!list.length){ toast("No readings found in that backup"); return; }
+    S.entries = list; save(); toast("Restored "+list.length+" readings"); render();
+  });
+  else if(a === "wipe") arm(b, function(){ S.entries = []; backupText = ""; save(); toast("All readings deleted"); render(); });
+});
+document.addEventListener("input", function(ev){ if(screen === "calc" && ev.target.matches("input")) update(); });
+document.addEventListener("change", function(ev){
+  var t = ev.target;
+  if(t.name === "units"){ S.units = t.value; save(); render(); }
+  if(t.name === "ranges"){ S.ranges = t.value; save(); render(); }
+});
+
+load(); render();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>

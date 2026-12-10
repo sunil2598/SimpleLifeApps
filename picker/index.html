@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SK Toolkit">
+<title>Random Picker - SK Free Toolkit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: one calm column. Calculate / History / Settings in a text-only bottom bar. */
+  :root{
+    color-scheme: light;
+    --ground:#f4f3f8; --surface:#ffffff; --sunken:#eceaf4;
+    --ink:#19171f; --ink-2:#4b4757; --ink-3:#6b6780; --line:#e3e0ec;
+    --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#eceafe;
+    --c-under:#2563eb; --c-ok:#0f9d63; --c-over:#b76a08; --c-obese:#c62f3d;
+    --warn-soft:#fdf2df; --bad:#c62f3d;
+    --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+      --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+      --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+      --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+      --warn-soft:#3a2f17; --bad:#ff7a85;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ground:#131219; --surface:#1c1a25; --sunken:#262433;
+    --ink:#f1eff7; --ink-2:#c3bfd1; --ink-3:#9a96ae; --line:#32303f;
+    --accent:#8b84ff; --accent-ink:#14121f; --accent-soft:#2a2750;
+    --c-under:#6ea8ff; --c-ok:#3fcf93; --c-over:#f0b050; --c-obese:#ff7a85;
+    --warn-soft:#3a2f17; --bad:#ff7a85;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5}
+  .app{max-width:38rem;margin:0 auto;padding:14px 18px 7.5rem}
+  h1{font-size:1.9rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  h2{font-size:1.1rem;font-weight:800;margin:0 0 12px}
+  p{margin:0}
+  .sub{color:var(--ink-2)}
+  .homelink{display:inline-flex;align-items:center;min-height:2.6rem;margin:0 0 4px -4px;padding:0 12px 0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:.95rem;text-decoration:none}
+  .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{margin:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
+  input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.soft{background:var(--accent-soft);color:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+  .btn.danger.armed{background:var(--bad);color:var(--surface)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--ink-3);font-size:.9rem}
+  .err{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  /* settings */
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  legend{font-weight:800;font-size:1.1rem;padding:0;margin-bottom:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:3rem;padding:8px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .opt input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
+  /* bottom bar */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
+  .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+  input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+  input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
+  input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
+  .linkbtn.armed{color:var(--bad)}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .irow{display:grid;grid-template-columns:1fr 6.5rem auto;gap:8px;align-items:center}
+  .item{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0;padding-top:0}
+  .chks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem;color:var(--ink-2)}
+  .chks label{display:inline-flex;align-items:center;gap:7px;min-height:2rem;cursor:pointer}
+  .chks input{width:1.15rem;height:1.15rem;accent-color:var(--accent);margin:0}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modes .opt{min-height:3rem;font-size:.95rem}
+  .rline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .rline:first-child{border-top:0}
+  .rline .n{font-weight:700;min-width:0;overflow-wrap:anywhere}
+  .rline .a{font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rline .s{display:block;font-weight:500;color:var(--ink-2);font-size:.85rem}
+  .bigamt{font-size:3.2rem;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .biglab{font-weight:700;color:var(--ink-2);margin-bottom:2px}
+  .tot{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .tot b{color:var(--ink)}
+  .tot.grand{font-size:1.1rem;color:var(--ink);font-weight:800;border-top:1px solid var(--line);padding-top:8px}
+  .saved{display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+  .saved:first-of-type{border-top:0;padding-top:0}
+  .saved .t{font-weight:800}
+  .saved .m{color:var(--ink-2);font-size:.9rem}
+  .acts{display:flex;gap:16px;justify-content:flex-end}
+  .btn.sm{min-height:2.6rem;font-size:.95rem;width:auto;padding:0 18px}
+
+  .nlist{display:flex;flex-direction:column}
+  .nrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line);min-height:3rem}
+  .nrow:first-child{border-top:0}
+  .here{display:flex;align-items:center;gap:12px;font-weight:700;font-size:1.05rem;min-width:0;flex:1;cursor:pointer;min-height:2.6rem}
+  .here input{width:1.3rem;height:1.3rem;accent-color:var(--accent);margin:0;flex:none}
+  .here span{overflow-wrap:anywhere}
+  .here span.off{color:var(--ink-3);text-decoration:line-through}
+  .linkbtn.left{text-align:left;padding-left:0}
+  .btn.big{min-height:3.8rem;font-size:1.2rem}
+  ol.order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  ol.order li{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+  ol.order li:first-child{border-top:0}
+  .pos{font-size:1.6rem;font-weight:800;color:var(--accent);min-width:2.4rem;font-variant-numeric:tabular-nums}
+  .who{font-size:1.4rem;font-weight:800;min-width:0;overflow-wrap:anywhere}
+  li.hid .pos,li.hid .who{color:var(--ink-3)}
+  .spin{font-size:2.2rem;font-weight:800;text-align:center;padding:26px 0;min-height:5.5rem;overflow-wrap:anywhere}
+  .nav-in{grid-template-columns:repeat(2,1fr)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="homelink" href="../">&lsaquo; SK Free Toolkit</a>
+    <h1 id="hTitle">Random Picker</h1>
+    <p class="sub" id="hSub">Add names and get a fair, random order.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div class="nav-in" id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+var LOCALE = "en-IN", KEY = "skft.picker.v1";
+var S = { names:[], nid:1, title:"", reveal:"all", res:null, groups:[] };
+var screen = "pick", shuffling = false;
+
+function load(){
+  try{
+    var r = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(r){
+      if(Array.isArray(r.names)) S.names = r.names.filter(function(x){ return x && typeof x.n === "string" && x.id; }).map(function(x){ return { id:+x.id, n:x.n.slice(0,40), on:x.on !== false }; });
+      S.nid = Math.max(+r.nid || 1, S.names.reduce(function(m,x){ return Math.max(m, x.id + 1); }, 1));
+      if(typeof r.title === "string") S.title = r.title.slice(0,40);
+      if(r.reveal === "one") S.reveal = "one";
+      if(r.res && Array.isArray(r.res.order) && r.res.order.length){
+        S.res = { order:r.res.order.map(String), locked:!!r.res.locked, shown:Math.min(+r.res.shown || 0, r.res.order.length), d:String(r.res.d || ""), title:String(r.res.title || "") };
+      }
+      if(Array.isArray(r.groups)) S.groups = r.groups.filter(function(g){ return g && typeof g.n === "string" && Array.isArray(g.names); });
+    }
+  }catch(e){}
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function $(s,r){ return (r||document).querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function pad(n){ return n < 10 ? "0"+n : ""+n; }
+function dkey(){ var d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function dlong(k){ var p = k.split("-"); if(p.length !== 3) return ""; return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(LOCALE,{day:"numeric",month:"short",year:"numeric"}); }
+function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 1800); }
+
+/* fair random: unbiased integers from the browser's secure generator */
+function rnd(n){
+  var c = window.crypto || window.msCrypto;
+  if(c && c.getRandomValues){
+    var max = Math.floor(4294967296/n)*n, a = new Uint32Array(1);
+    do{ c.getRandomValues(a); }while(a[0] >= max);
+    return a[0] % n;
+  }
+  return Math.floor(Math.random()*n);
+}
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = rnd(i+1), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function present(){ return S.names.filter(function(x){ return x.on; }); }
+function addNames(text){
+  var parts = String(text).split(/[\n,;]+/), added = 0;
+  parts.forEach(function(p){
+    p = p.replace(/^\s*\d+[.)]\s+/, "").trim().slice(0,40);
+    if(!p || S.names.length >= 200) return;
+    S.names.push({ id:S.nid++, n:p, on:true }); added++;
+  });
+  return added;
+}
+
+/* ---------- Pick screen ---------- */
+function namesHtml(){
+  var list = S.names.map(function(x){
+    return '<div class="nrow"><label class="here"><input type="checkbox" data-f="on" data-id="'+x.id+'"'+(x.on ? " checked" : "")+' aria-label="'+esc(x.n)+' is here"><span class="'+(x.on ? "" : "off")+'">'+esc(x.n)+'</span></label>' +
+      '<button class="linkbtn" data-act="delname" data-id="'+x.id+'">Remove</button></div>';
+  }).join("");
+  var here = present().length;
+  return '<section class="card"><h2>Names</h2>' +
+    '<form id="addform" class="prow"><input type="text" id="nm" placeholder="Type a name" aria-label="Name to add" maxlength="200" autocomplete="off"><button class="btn primary sm" type="submit">Add</button></form>' +
+    '<p class="hint">You can also paste a whole list, one name per line or separated by commas.</p>' +
+    (S.names.length ? '<div class="nlist">'+list+'</div><p class="hint">'+here+' of '+S.names.length+' here today. Untick a name if that person is absent.</p>' +
+      '<button class="linkbtn left" data-act="clearnames">Remove all names</button>' : "") +
+    '</section>';
+}
+function scrPick(){
+  var here = present().length;
+  return namesHtml() +
+    '<section class="card"><div class="field"><label for="title">What is it for? (optional)</label><input id="title" type="text" data-f="title" value="'+esc(S.title)+'" placeholder="Speaking order, game turns" maxlength="40"></div>' +
+    '<fieldset><legend style="font-size:.9rem;color:var(--ink-2);margin-bottom:8px">How to show the order</legend><div class="modes">' +
+    '<label class="opt"><input type="radio" name="reveal" value="all"'+(S.reveal === "all" ? " checked" : "")+'><span>All at once</span></label>' +
+    '<label class="opt"><input type="radio" name="reveal" value="one"'+(S.reveal === "one" ? " checked" : "")+'><span>One by one</span></label></div></fieldset></section>' +
+    '<button class="btn primary big" id="go" data-act="shuffle"'+((here < 2 || (S.res && S.res.locked)) ? " disabled" : "")+'>'+(S.res && S.res.locked ? "Order is locked" : (S.res ? "Shuffle again" : "Shuffle"))+'</button>' +
+    (here < 2 ? '<p class="hint" style="text-align:center">Add at least two names, with both ticked as here.</p>' : "") +
+    '<div id="result"></div>';
+}
+function resultHtml(){
+  var r = S.res; if(!r) return "";
+  var all = r.shown >= r.order.length;
+  var rows = r.order.map(function(n,i){
+    return i < r.shown
+      ? '<li><span class="pos">'+(i+1)+'</span><span class="who">'+esc(n)+'</span></li>'
+      : '<li class="hid"><span class="pos">'+(i+1)+'</span><span class="who">?</span></li>';
+  }).join("");
+  return '<section class="card"><h2>'+esc(r.title || "The order")+'</h2>' +
+    (r.d ? '<p class="hint" style="margin-top:-8px">'+esc(dlong(r.d))+'</p>' : "") +
+    '<ol class="order">'+rows+'</ol>' +
+    (all ? "" : '<button class="btn primary" data-act="next">Show position '+(r.shown+1)+'</button><button class="linkbtn" data-act="showall">Show everyone</button>') +
+    (all ? '<button class="btn soft" data-act="copy">Copy order</button>' : "") +
+    '<button class="btn soft" data-act="lock">'+(r.locked ? "Unlock the order" : "Lock this order")+'</button>' +
+    '<p class="hint">'+(r.locked ? "The order is locked. Unlock it to shuffle again." : "Lock the order so nobody can keep shuffling until they get the place they want.")+'</p>' +
+    '<button class="linkbtn left" data-act="clearres">Clear this order</button></section>';
+}
+function renderResult(){ var b = $("#result"); if(b) b.innerHTML = resultHtml(); }
+
+/* ---------- Groups screen ---------- */
+function scrGroups(){
+  var list = S.groups.length ? S.groups.map(function(g,i){
+    return '<div class="saved"><div class="t">'+esc(g.n)+'</div><div class="m">'+g.names.length+' names: '+esc(g.names.slice(0,6).join(", ")+(g.names.length > 6 ? "..." : ""))+'</div>' +
+      '<div class="acts"><button class="linkbtn" data-act="loadgroup" data-i="'+i+'">Use this group</button><button class="linkbtn" data-act="delgroup" data-i="'+i+'">Delete</button></div></div>';
+  }).join("") : '<p class="hint">No saved groups yet. Add names on the Pick screen, then save them here to use again next time.</p>';
+  return '<section class="card"><h2>Save the current names</h2>' +
+    '<form id="gform" class="prow"><input type="text" id="gname" placeholder="Group name, such as Youth group" aria-label="Group name" maxlength="40" autocomplete="off"><button class="btn primary sm" type="submit">Save</button></form>' +
+    '<p class="hint">'+S.names.length+' names on the Pick screen will be saved.</p></section>' +
+    '<section class="card"><h2>Saved groups</h2>'+list+'</section>';
+}
+
+/* ---------- shell ---------- */
+var TITLES = { pick:["Random Picker","Add names and get a fair, random order."], groups:["Saved Groups","Names you use often."] };
+function render(){
+  $("#hTitle").textContent = TITLES[screen][0]; $("#hSub").textContent = TITLES[screen][1];
+  $("#main").innerHTML = screen === "pick" ? scrPick() : scrGroups();
+  var n = [["pick","Pick"],["groups","Groups"]];
+  $("#nav").innerHTML = n.map(function(x){ return '<button data-nav="'+x[0]+'"'+(x[0] === screen ? ' aria-current="page"' : "")+'>'+x[1]+'</button>'; }).join("");
+  if(screen === "pick") renderResult();
+}
+function arm(b, fn){
+  if(b.dataset.armed){ fn(); return; }
+  b.dataset.armed = "1"; var o = b.textContent; b.textContent = "Tap again to confirm"; b.classList.add("armed");
+  setTimeout(function(){ if(b.isConnected){ delete b.dataset.armed; b.textContent = o; b.classList.remove("armed"); } }, 3000);
+}
+function orderText(){
+  var r = S.res, tx = [(r.title || "Order")+(r.d ? " - "+dlong(r.d) : "")];
+  r.order.forEach(function(n,i){ tx.push((i+1)+". "+n); });
+  tx.push("Picked with SK Free Toolkit");
+  return tx.join("\n");
+}
+function doShuffle(){
+  if(shuffling) return;
+  var people = present().map(function(x){ return x.n; });
+  if(people.length < 2 || (S.res && S.res.locked)) return;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function finish(){
+    var order = shuffle(people);
+    S.res = { order:order, locked:false, shown:S.reveal === "one" ? 0 : order.length, d:dkey(), title:S.title.trim() };
+    save(); shuffling = false; renderResult();
+    var go = $("#go"); if(go){ go.disabled = false; go.textContent = "Shuffle again"; }
+    var rs = $("#result"); if(rs && rs.scrollIntoView) try{ rs.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block:"start" }); }catch(e){}
+  }
+  if(reduce){ finish(); return; }
+  shuffling = true;
+  var go = $("#go"); if(go){ go.disabled = true; go.textContent = "Shuffling..."; }
+  var box = $("#result"), ticks = 0;
+  var iv = setInterval(function(){
+    ticks++;
+    if(box) box.innerHTML = '<section class="card"><div class="spin" aria-hidden="true">'+esc(people[rnd(people.length)])+'</div></section>';
+    if(ticks >= 12){ clearInterval(iv); finish(); }
+  }, 70);
+}
+
+document.addEventListener("click", function(ev){
+  var n = ev.target.closest("[data-nav]");
+  if(n){ screen = n.getAttribute("data-nav"); render(); window.scrollTo(0,0); return; }
+  var b = ev.target.closest("[data-act]"); if(!b || b.disabled) return;
+  var a = b.getAttribute("data-act"), id = +b.getAttribute("data-id"), i = +b.getAttribute("data-i");
+  if(a === "shuffle") doShuffle();
+  else if(a === "delname"){ S.names = S.names.filter(function(x){ return x.id !== id; }); save(); render(); }
+  else if(a === "clearnames") arm(b, function(){ S.names = []; save(); render(); });
+  else if(a === "next"){ if(S.res){ S.res.shown = Math.min(S.res.order.length, S.res.shown + 1); save(); renderResult(); } }
+  else if(a === "showall"){ if(S.res){ S.res.shown = S.res.order.length; save(); renderResult(); } }
+  else if(a === "lock"){ if(S.res){ S.res.locked = !S.res.locked; save(); var go = $("#go"); if(go){ go.disabled = S.res.locked || present().length < 2; go.textContent = S.res.locked ? "Order is locked" : "Shuffle again"; } renderResult(); } }
+  else if(a === "clearres") arm(b, function(){ S.res = null; save(); render(); });
+  else if(a === "copy"){
+    if(!S.res) return;
+    var txt = orderText();
+    var done = false;
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ toast("Copied"); }, function(){ toast("Copying is not available here"); }); done = true; } }catch(e){}
+    if(!done) toast("Copying is not available here");
+  }
+  else if(a === "loadgroup"){
+    var g = S.groups[i]; if(!g) return;
+    S.names = []; S.nid = 1; g.names.forEach(function(nm){ S.names.push({ id:S.nid++, n:String(nm).slice(0,40), on:true }); });
+    S.res = null; save(); screen = "pick"; render(); window.scrollTo(0,0); toast("Group loaded");
+  }
+  else if(a === "delgroup") arm(b, function(){ S.groups.splice(i,1); save(); render(); });
+});
+document.addEventListener("submit", function(ev){
+  ev.preventDefault();
+  if(ev.target.id === "addform"){
+    var inp = $("#nm"), c = addNames(inp.value);
+    if(c){ if(S.res && !S.res.locked){ /* keep the shown order until the next shuffle */ } save(); render(); var again = $("#nm"); if(again) again.focus(); }
+    else toast("Type a name first");
+  }
+  else if(ev.target.id === "gform"){
+    var nm = $("#gname").value.trim();
+    if(!nm){ toast("Type a group name"); return; }
+    if(!S.names.length){ toast("Add some names first"); return; }
+    var names = S.names.map(function(x){ return x.n; }), hit = -1;
+    S.groups.forEach(function(g,k){ if(g.n.toLowerCase() === nm.toLowerCase()) hit = k; });
+    if(hit > -1) S.groups[hit] = { n:nm, names:names }; else S.groups.push({ n:nm, names:names });
+    save(); toast("Group saved"); render();
+  }
+});
+document.addEventListener("input", function(ev){
+  var t = ev.target;
+  if(t.id === "nm" && /[\n,;]/.test(t.value)){ var c = addNames(t.value); if(c){ save(); render(); var again = $("#nm"); if(again) again.focus(); } }
+  if(t.getAttribute && t.getAttribute("data-f") === "title"){ S.title = t.value; save(); }
+});
+document.addEventListener("paste", function(ev){
+  var t = ev.target; if(!t || t.id !== "nm") return;
+  var text = (ev.clipboardData && ev.clipboardData.getData("text")) || "";
+  if(/[\n,;]/.test(text)){ ev.preventDefault(); if(addNames(text)){ save(); render(); var again = $("#nm"); if(again) again.focus(); } }
+});
+document.addEventListener("change", function(ev){
+  var t = ev.target, f = t.getAttribute && t.getAttribute("data-f");
+  if(t.name === "reveal"){ S.reveal = t.value; save(); return; }
+  if(f === "on"){
+    var id = +t.getAttribute("data-id");
+    S.names.forEach(function(x){ if(x.id === id) x.on = t.checked; });
+    save(); render();
+  }
+});
+
+load(); render();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}
+</script>
+<script src="../shared/theme/theme-config.js"></script>
+<script src="../shared/theme/theme.js"></script>
+</body>
+</html>
