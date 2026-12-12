@@ -40,6 +40,10 @@
   html{font-size:18px}
   body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size:1rem;line-height:1.5;margin:0}
   .wrap{max-width:38rem;margin:0 auto;padding-inline:20px;padding-block:28px 40px;display:flex;flex-direction:column;gap:28px}
+  .apps{display:grid;grid-template-columns:1fr;gap:14px}
+  .apps .card .btn{margin-top:auto}
+  @media (min-width:760px){.wrap{max-width:48rem}.apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (min-width:1100px){.wrap{max-width:68rem}.apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
   h1{font-size:2.5rem;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
   h2{font-size:1.15rem;font-weight:800;margin:0 0 12px}
   p{margin:0}
@@ -85,7 +89,7 @@
 
   <section aria-labelledby="apps-h">
     <h2 id="apps-h">Apps</h2>
-    <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="apps">
       <!-- apps:start -->
       <article class="card">
         <div class="app-name">To-Do List</div>
@@ -150,9 +154,9 @@
     <ol class="steps">
       <li>Open this page in your phone's browser, such as Chrome or Firefox.</li>
       <li>Tap the <b>menu</b> (three dots), then <b>Add to Home screen</b>. Some browsers word it slightly differently, such as Install.</li>
-      <li>Tap <b>Add</b>. The SimpleLifeApps icon now appears on your home screen.</li>
-      <li>Tap the SimpleLifeApps icon any time, then choose an app such as the To-Do List.</li>
-      <li>To come back to this page from an app, tap <b>SimpleLifeApps</b> at the top left.</li>
+      <li>Tap <b>Add</b>. The <b>SK Toolkit</b> icon now appears on your home screen.</li>
+      <li>Tap the SK Toolkit icon any time, then choose an app such as the To-Do List.</li>
+      <li>To come back to this page from an app, tap <b>&lsaquo; SK Free Toolkit</b> at the top left.</li>
     </ol>
     <p class="note">On iPhone, open the page in Safari, tap Share, then Add to Home Screen.</p>
     <p class="note">Your tasks are saved on your own phone. Nothing is sent to anyone else.</p>
