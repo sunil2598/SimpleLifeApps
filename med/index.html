@@ -57,6 +57,8 @@
   .card h2{margin:0}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  #rsmsg:empty{display:none}
+  .hint.bad{color:var(--c-over);font-weight:700}
   .field label{font-weight:700;font-size:.9rem;color:var(--ink-2)}
   input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
   textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -103,7 +105,7 @@
   .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
   .sw{width:2.8rem;height:2.8rem;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
   .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
   .two .btn{font-size:1rem}
   textarea.plain{font-family:var(--font);font-size:1rem;font-weight:500;min-height:8rem;line-height:1.45;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;background:var(--surface);color:var(--ink)}
   textarea.plain:focus{border-color:var(--accent);outline:none}
@@ -175,7 +177,7 @@ var SLOTS = ["Morning","Afternoon","Evening","Night"];
 var DAYN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var FOOD = ["", "Before food", "After food", "With food", "Empty stomach", "At bedtime"];
 var S = { people:[{ id:1, name:"Me" }], pid:1, meds:[], log:{}, appts:[], times:{ Morning:"08:00", Afternoon:"13:00", Evening:"18:00", Night:"21:00" }, nid:2 };
-var screen = "today", view = "", form = null, apform = null, armed = null, armT = 0, backupText = "";
+var screen = "today", view = "", form = null, apform = null, armed = null, armT = 0, backupText = "", restoreText = "";
 
 /* ---------- helpers ---------- */
 function $(s){ return document.querySelector(s); }
@@ -292,8 +294,8 @@ function medFormHtml(){
   h += '</div>';
   h += '<div class="field"><label for="m_cmode">How long?</label><select id="m_cmode" data-f="cmode"><option value="on"' + (f.cmode === "on" ? " selected" : "") + '>Ongoing, no end date</option><option value="n"' + (f.cmode === "n" ? " selected" : "") + '>For a number of days (a course)</option></select></div>';
   if(f.cmode === "n") h += '<div class="two"><div class="field"><label for="m_course">Number of days</label><input type="text" inputmode="numeric" id="m_course" data-f="course" value="' + esc(f.course) + '" maxlength="3"></div><div class="field"><label for="m_start">Starting on</label><input type="date" id="m_start" data-f="start" value="' + esc(f.start) + '"></div></div>';
-  h += '<div class="two"><div class="field"><label for="m_units">Units per dose</label><input type="text" inputmode="decimal" id="m_units" data-f="units" value="' + esc(f.units) + '" maxlength="5"></div><div class="field"><label for="m_stock">How many are left? (optional)</label><input type="text" inputmode="decimal" id="m_stock" data-f="stock" value="' + esc(f.stock) + '" maxlength="6"></div></div>';
-  h += '<p class="hint">Units per dose is how many tablets or ml you use each time. It is used to count down what is left.</p>';
+  h += '<div class="two"><div class="field"><label for="m_units">Units per dose</label><input type="text" inputmode="decimal" id="m_units" data-f="units" value="' + esc(f.units) + '" maxlength="5"></div><div class="field"><label for="m_stock">Left now (optional)</label><input type="text" inputmode="decimal" id="m_stock" data-f="stock" value="' + esc(f.stock) + '" maxlength="6"></div></div>';
+  h += '<p class="hint">Units per dose is how many tablets or ml you use each time. Left now is how many you have; it is counted down as you tick.</p>';
   h += '<div class="field"><label for="m_note">Your own note (optional)</label><input type="text" id="m_note" data-f="note" value="' + esc(f.note) + '" maxlength="80" autocomplete="off"></div>';
   h += '<div class="two"><button type="button" class="btn soft" data-act="fcancel">Cancel</button><button type="button" class="btn primary" data-act="fsave">Save</button></div></section>';
   return h;
@@ -357,7 +359,7 @@ function moreHtml(){
   h += '<div class="prow"><input type="text" id="newp" maxlength="30" placeholder="Add a person" autocomplete="off"><button type="button" class="btn soft sm" data-act="padd">Add</button></div></section>';
   h += '<section class="card"><h2>Share with a doctor or family</h2><button type="button" class="btn soft" data-act="cplist">Copy the medicine list as text</button></section>';
   h += '<section class="card"><h2>Backup</h2><p class="hint">Your data is only on this phone. Copy the backup text and keep it somewhere safe, such as a note in WhatsApp saved messages.</p><button type="button" class="btn soft" data-act="bkshow">Show backup text</button>' + (backupText ? '<textarea id="bk" readonly>' + esc(backupText) + '</textarea><button type="button" class="btn soft" data-act="bkcopy">Copy backup text</button>' : "") +
-    '<div class="field"><label for="rs">Restore from backup text</label><textarea id="rs" placeholder="Paste backup text here"></textarea></div><button type="button" class="btn danger" data-act="bkrestore">Restore (replaces what is here)</button></section>';
+    '<div class="field"><label for="rs">Restore from backup text</label><textarea id="rs" placeholder="Paste backup text here">' + esc(restoreText) + '</textarea></div><p id="rsmsg" class="hint" role="status" aria-live="polite"></p><button type="button" class="btn danger" data-act="bkrestore">' + (armed === "restore" ? "Tap again to replace everything" : "Restore (replaces what is here)") + '</button></section>';
   h += '<p class="note">This is a personal checklist and does not give medical advice. It never suggests doses or checks for interactions.</p>';
   return h;
 }
@@ -423,7 +425,10 @@ document.addEventListener("click", function(e){
   if(n){ screen = n.dataset.nav; view = ""; form = null; apform = null; render(); window.scrollTo(0, 0); return; }
   var b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
   var act = b.dataset.act, m = b.dataset.m ? S.meds.filter(function(x){ return x.id === +b.dataset.m; })[0] : null;
-  if(act === "tick" && m){ var k = view || todayK(), on = !(S.log[k] && S.log[k][m.id + "|" + b.dataset.s]); setTaken(m, b.dataset.s, k, on); save(); render(); if(on) toast("Marked as taken"); }
+  if(act === "tick" && m){ var k = view || todayK(), on = !(S.log[k] && S.log[k][m.id + "|" + b.dataset.s]);
+    if(on && k === todayK()){ var due = S.times[b.dataset.s], dm = /^(\d{2}):(\d{2})$/.exec(due || ""), nm2 = /^(\d{2}):(\d{2})$/.exec(nowT());
+      if(dm && nm2 && (+dm[1] * 60 + +dm[2]) - (+nm2[1] * 60 + +nm2[2]) > 60 && !confirm("This dose is for " + tfmt(due) + ". Mark it taken now?")) return; }
+    setTaken(m, b.dataset.s, k, on); save(); render(); if(on) toast("Marked as taken"); }
   else if(act === "needadd" && m){ var k2 = view || todayK(), L = logDay(k2), key = m.id + "|N"; if(!Array.isArray(L[key])) L[key] = []; L[key].push(nowT()); if(m.stock !== null) m.stock = Math.max(0, m.stock - m.units); save(); render(); }
   else if(act === "needundo" && m){ var k3 = view || todayK(), L3 = S.log[k3] || {}, a3 = L3[m.id + "|N"]; if(Array.isArray(a3) && a3.length){ a3.pop(); if(!a3.length) delete L3[m.id + "|N"]; if(m.stock !== null) m.stock += m.units; save(); render(); } }
   else if(act === "prev"){ var cur = pkey(view || todayK()); view = dkey(addD(cur, -1)); render(); }
@@ -443,7 +448,7 @@ document.addEventListener("click", function(e){
     if(!f.need && !f.slots.length){ toast("Choose a time of day, or tick Only when needed."); return; }
     if(f.dmode === "some" && !f.days.length){ toast("Choose at least one day."); return; }
     var course = null; if(f.cmode === "n"){ course = parseInt(f.course, 10); if(!(course > 0 && course <= 365)){ toast("Enter the number of days, 1 to 365."); return; } if(!pkey(f.start)){ toast("Choose the start date."); return; } }
-    var units = num(f.units); if(!units){ toast("Units per dose should be a number, such as 1 or 0.5."); return; }
+    var units = num(f.units); if(units === null){ toast("Units per dose should be a number, such as 1 or 0.5."); return; } if(!(units > 0)){ toast("Units per dose should be more than 0, such as 1 or 0.5."); return; }
     var stock = String(f.stock).trim() === "" ? null : num(f.stock); if(String(f.stock).trim() !== "" && stock === null){ toast("How many are left should be a number."); return; }
     var rec = { id:f.id || nextId(), pid:f.id ? (S.meds.filter(function(x){ return x.id === f.id; })[0] || { pid:S.pid }).pid : S.pid, name:name, dose:clean(f.dose, 40), units:units, slots:f.need ? [] : SLOTS.filter(function(s){ return f.slots.indexOf(s) >= 0; }), need:!!f.need, food:f.food, days:f.dmode === "some" ? f.days.slice().sort() : null, course:course, start:course ? f.start : (f.id ? f.start : todayK()), stock:stock, note:clean(f.note, 80) };
     var ix = -1; S.meds.forEach(function(x, q){ if(x.id === rec.id) ix = q; });
@@ -464,14 +469,20 @@ document.addEventListener("click", function(e){
   else if(act === "bkshow"){ backupText = JSON.stringify(S); render(); }
   else if(act === "bkcopy"){ copy(backupText); }
   else if(act === "bkrestore"){
-    var t = ($("#rs").value || "").trim(); if(!t){ toast("Paste the backup text first."); return; }
-    arm("restore", function(){ try{ var o = JSON.parse(t); if(!o || typeof o !== "object" || !Array.isArray(o.people)) throw 0; S = sane(o); backupText = ""; save(); render(); toast("Restored"); }catch(x){ toast("That is not a valid backup."); } });
+    var t = ($("#rs").value || "").trim(); restoreText = t;
+    function rsMsg(x){ var p = $("#rsmsg"); if(p){ p.textContent = x; p.className = "hint bad"; } toast(x); }
+    if(!t){ rsMsg("Paste the backup text first."); return; }
+    var o = null; try{ o = JSON.parse(t); }catch(x){ o = null; }
+    if(!o || typeof o !== "object" || !Array.isArray(o.people) || !o.people.length){ armed = null; rsMsg("This backup could not be read. Nothing was changed."); return; }
+    arm("restore", function(){ S = sane(o); backupText = ""; restoreText = ""; save(); render(); toast("Restored"); });
+    if(armed === "restore") toast("Tap Restore again to replace everything here");
   }
 });
 document.addEventListener("input", function(e){
   var el = e.target;
   if(el.dataset.f && form){ form[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; }
   else if(el.dataset.g && apform){ apform[el.dataset.g] = el.value; }
+  else if(el.id === "rs"){ restoreText = el.value; }
   else if(el.dataset.p){ var p = S.people.filter(function(x){ return x.id === +el.dataset.p; })[0]; if(p){ p.name = clean(el.value, 30) || p.name; save(); } }
   else if(el.dataset.t && /^\d{2}:\d{2}$/.test(el.value)){ S.times[el.dataset.t] = el.value; save(); }
 });
