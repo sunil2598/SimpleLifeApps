@@ -108,6 +108,8 @@
   textarea.plain{font-family:var(--font);font-size:1rem;font-weight:500;min-height:8rem;line-height:1.45;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;background:var(--surface);color:var(--ink)}
   textarea.plain:focus{border-color:var(--accent);outline:none}
   .note{background:var(--sunken);border-radius:14px;padding:12px 14px;color:var(--ink-2);font-size:.92rem}
+  #qstat:empty{display:none}
+  .seeqr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:2.9rem;padding:10px 14px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font:inherit;font-weight:800;cursor:pointer;text-align:left}
   .okbox{background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 14px;font-weight:800}
   .pthumb{width:4.5rem;height:4.5rem;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
   .prow2{display:flex;align-items:center;gap:14px}
@@ -2435,7 +2437,7 @@ var qrcode = function() {
 (function(){
 "use strict";
 var KEY = "skft.qr.v1";
-var S = { type:"link", v:{}, color:"#19171f", cap:"", ec:"M", name:"", saved:[], editId:null };
+var S = { type:"link", v:{}, vs:{}, color:"#19171f", cap:"", ec:"M", name:"", saved:[], editId:null };
 var screen = "make"; /* make | mine */
 var armed = null, armT = 0;
 
@@ -2524,13 +2526,14 @@ var TYPES = [
 ];
 function typeOf(id){ for(var i = 0; i < TYPES.length; i++) if(TYPES[i].id === id) return TYPES[i]; return TYPES[0]; }
 
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify({ type:S.type, v:S.v, color:S.color, cap:S.cap, ec:S.ec, name:S.name, saved:S.saved, editId:S.editId })); return true; }catch(e){ return false; } }
+function save(){ try{ S.vs[S.type] = S.v; localStorage.setItem(KEY, JSON.stringify({ type:S.type, v:S.v, vs:S.vs, color:S.color, cap:S.cap, ec:S.ec, name:S.name, saved:S.saved, editId:S.editId })); return true; }catch(e){ return false; } }
 function load(){
   try{
     var r = JSON.parse(localStorage.getItem(KEY) || "null");
     if(r){
       if(typeof r.type === "string") S.type = typeOf(r.type).id;
       if(r.v && typeof r.v === "object") S.v = r.v;
+      if(r.vs && typeof r.vs === "object") S.vs = r.vs;
       if(typeof r.color === "string" && /^#[0-9a-f]{6}$/i.test(r.color)) S.color = r.color;
       if(typeof r.cap === "string") S.cap = r.cap.slice(0, 60);
       if(r.ec === "Q") S.ec = "Q";
@@ -2629,6 +2632,7 @@ function makeHtml(){
   TYPES.forEach(function(t){ h += '<option value="' + t.id + '"' + (t.id === S.type ? " selected" : "") + '>' + esc(t.name) + '</option>'; });
   h += '</select></div>';
   T.f.forEach(function(f){ h += fieldHtml(f); });
+  h += '<div id="qstat" role="status" aria-live="polite">' + statHtml() + '</div>';
   h += '</section><section class="card"><h2>Look</h2><div class="field"><label>Colour</label><div class="chips">';
   COLORS.forEach(function(c){ h += '<button type="button" class="sw" data-act="color" data-c="' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + (S.color === c[0]) + '" style="background:' + c[0] + '"></button>'; });
   h += '</div></div><div class="field"><label for="q_cap">Caption under the code (optional)</label><input type="text" id="q_cap" value="' + esc(S.cap) + '" maxlength="60" placeholder="For example: Scan to join our Wi-Fi" autocomplete="off"></div>';
@@ -2652,7 +2656,12 @@ function render(){
   $("#nav").innerHTML = '<button type="button" data-nav="make"' + (screen === "make" ? ' aria-current="page"' : "") + '>Make</button><button type="button" data-nav="mine"' + (screen === "mine" ? ' aria-current="page"' : "") + '>My codes' + (S.saved.length ? " (" + S.saved.length + ")" : "") + '</button>';
   $("#hSub").textContent = screen === "make" ? "Turn a link, Wi-Fi, contact or payment into a QR code." : "Codes saved on this phone.";
 }
-function refreshPreview(){ var p = $("#prev"); if(p) p.innerHTML = '<h2>Your QR code</h2>' + previewHtml(); }
+function statHtml(){
+  var m = make();
+  if(m.err !== undefined) return m.err ? '<p class="err">' + esc(m.err) + '</p>' : "";
+  return '<button type="button" class="seeqr" data-act="seeqr"><span>Your QR code is ready</span><span aria-hidden="true">Show it &darr;</span></button>';
+}
+function refreshPreview(){ var p = $("#prev"); if(p) p.innerHTML = '<h2>Your QR code</h2>' + previewHtml(); var s = $("#qstat"); if(s){ var h = statHtml(); if(s.innerHTML !== h) s.innerHTML = h; } }
 
 /* ---------- actions ---------- */
 document.addEventListener("click", function(e){
@@ -2661,6 +2670,7 @@ document.addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b) return;
   var act = b.dataset.act;
   if(act === "color"){ S.color = b.dataset.c; save(); render(); }
+  else if(act === "seeqr"){ var pv = $("#prev"); if(pv){ pv.scrollIntoView({ behavior:"smooth", block:"start" }); var bt = pv.querySelector("[data-act=png]"); if(bt) bt.focus({ preventScroll:true }); } }
   else if(act === "png" || act === "svg" || act === "share" || act === "cptxt"){
     var m = make(); if(m.err !== undefined) return;
     if(act === "cptxt") copy(m.p);
@@ -2702,7 +2712,7 @@ document.addEventListener("input", function(e){
 });
 document.addEventListener("change", function(e){
   var el = e.target;
-  if(el.id === "q_type"){ S.type = typeOf(el.value).id; S.v = {}; S.editId = null; save(); render(); }
+  if(el.id === "q_type"){ S.vs[S.type] = S.v; S.type = typeOf(el.value).id; S.v = S.vs[S.type] || {}; S.editId = null; save(); render(); }
   else if(el.id === "q_ec"){ S.ec = el.value === "Q" ? "Q" : "M"; save(); refreshPreview(); }
   else if(el.dataset && el.dataset.v){ S.v[el.dataset.v] = el.value; save(); refreshPreview(); }
 });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" translate="no">
+<html lang="en-IN" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -149,6 +149,9 @@
   .shop.got .srow2{border-color:var(--c-ok);background:color-mix(in srgb,var(--c-ok) 13%,var(--surface))}
   .shop.got .srow2 .nm{text-decoration:line-through;color:var(--ink-2)}
   .shop.got .srow2 .q{color:var(--c-ok)}
+  .srow2 .q s{color:var(--ink-3);font-weight:700;margin-right:6px}
+  .datelink{align-self:flex-start;background:none;border:0;padding:4px 0;font:inherit;font-weight:800;color:var(--accent);text-decoration:underline;cursor:pointer}
+  input.bad{border-color:var(--bad)!important}
   .shop.hv .srow2{opacity:.55}
   .sact{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap}
   .edit{display:flex;align-items:center;gap:10px;padding:6px 0}
@@ -388,6 +391,9 @@ function nid(){ return S.nid++; }
 function num(x, d){ x = parseFloat(String(x).replace(",", ".")); return isFinite(x) && x >= 0 ? x : (d === undefined ? 0 : d); }
 function ni(x, d){ x = parseInt(x, 10); return isFinite(x) && x >= 0 ? Math.min(x, 5000) : d; }
 function pkey(k){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function todayKey(){ var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function isPast(k){ return !!pkey(k) && k < todayKey(); }
+var PAST_MSG = "That date has already passed. Please choose today or a later date.";
 function dtxt(k){ var d = pkey(k); return d ? d.toLocaleDateString(LOCALE, { weekday:"short", day:"numeric", month:"short", year:"numeric" }) : "No date"; }
 function lc(s){ return String(s).toLowerCase(); }
 function fnum(n){ return String(Math.round(n * 100) / 100); }
@@ -436,6 +442,7 @@ function lines(p){
   function add(x){
     var n = clean(x.n, 50); if(!n || !(+x.q > 0)) return;
     var k = KIND[x.u] || KIND.pcs, key = lc(n) + "|" + k[0], tot = +x.q * k[1] * (x.mode === "pp" ? f : 1);
+    if(!(tot > 0)) return;
     if(!map[key]){ map[key] = { key:key, n:n, kind:k[0], tot:0, sect:SECT.indexOf(x.sect) >= 0 ? x.sect : "Other" }; order.push(key); }
     map[key].tot += tot;
   }
@@ -445,8 +452,8 @@ function lines(p){
     .sort(function(a, b){ var s = SECT.indexOf(a.sect) - SECT.indexOf(b.sect); return s || (a.n < b.n ? -1 : 1); });
 }
 function disp(kind, t){
-  if(kind === "m"){ if(t < 1000) return { v:Math.max(50, Math.ceil(t / 50) * 50), u:"g" }; return { v:Math.ceil(t / 250) / 4, u:"kg" }; }
-  if(kind === "v"){ if(t < 1000) return { v:Math.max(50, Math.ceil(t / 50) * 50), u:"ml" }; return { v:Math.ceil(t / 250) / 4, u:"L" }; }
+  if(kind === "m"){ var g = Math.max(50, Math.ceil(t / 50) * 50); if(g < 1000) return { v:g, u:"g" }; return { v:Math.ceil(t / 250) / 4, u:"kg" }; }
+  if(kind === "v"){ var ml = Math.max(50, Math.ceil(t / 50) * 50); if(ml < 1000) return { v:ml, u:"ml" }; return { v:Math.ceil(t / 250) / 4, u:"L" }; }
   return { v:Math.max(1, Math.ceil(t - 1e-9)), u:kind };
 }
 function qtxt(l){ return fnum(l.disp.v) + " " + l.disp.u; }
@@ -463,7 +470,7 @@ function planForm(o, isNew){
   if(o.occ === "festival") h += '<div class="field"><label for="a_fest">Which festival?</label><select id="a_fest" data-a="fest">' + opt(["Diwali","Pongal","Onam","Christmas","Eid","Holi","Other"], a.fest || "Diwali") + '</select></div>';
   if(o.occ === "anniversary") h += '<div class="field"><label for="a_yrs">Which anniversary? (optional)</label><input type="text" id="a_yrs" data-a="yrs" value="' + esc(a.yrs || "") + '" maxlength="20" placeholder="For example: 25th"></div>';
   if(o.occ === "other") h += '<div class="field"><label for="a_what">What is it? (optional)</label><input type="text" id="a_what" data-a="what" value="' + esc(a.what || "") + '" maxlength="40" autocomplete="off"></div>';
-  h += '<div class="field"><label for="g_date">Date</label><input type="date" id="g_date" data-g="date" value="' + esc(o.date) + '"></div>';
+  h += '<div class="field"><label for="g_date">Date</label><input type="date" id="g_date" data-g="date" value="' + esc(o.date) + '" min="' + todayKey() + '"' + (isPast(o.date) ? ' class="bad"' : '') + '></div>';
   h += '<div class="two"><div class="field"><label for="g_ad">Adults</label><input type="text" id="g_ad" data-g="adults" inputmode="numeric" value="' + o.adults + '" maxlength="4"></div><div class="field"><label for="g_kd">Kids</label><input type="text" id="g_kd" data-g="kids" inputmode="numeric" value="' + o.kids + '" maxlength="4"></div></div>';
   h += '<div class="two"><div class="field"><label for="g_mix">Food</label><select id="g_mix" data-g="mix">' + opt([["veg","Veg"],["nonveg","Non-veg"],["mixed","Mixed"]], o.mix) + '</select></div><div class="field"><label for="g_meal">Meal</label><select id="g_meal" data-g="meal">' + opt([["lunch","Lunch"],["dinner","Dinner"],["snacks","Snacks"]], o.meal) + '</select></div></div>';
   h += '<div class="two"><div class="field"><label for="g_buf">Extra food</label><select id="g_buf" data-g="buf">' + opt([[0,"None"],[5,"5%"],[10,"10%"],[15,"15%"],[20,"20%"]], o.buf) + '</select></div><div class="field"><label for="g_kw">A child eats</label><select id="g_kw" data-g="kidw">' + opt([[50,"Half"],[60,"60%"],[75,"75%"],[100,"Full"]], o.kidw) + '</select></div></div>';
@@ -479,7 +486,7 @@ function planHtml(){
   }
   var f = portions(p), ls = lines(p), bt = ls.filter(function(l){ return !p.have[l.key]; });
   var h = '<section class="card np"><h2>' + esc(planTitle(p)) + '</h2>' + planForm(p, false) + '</section>';
-  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions</p><p class="hint">' + p.adults + ' adults and ' + p.kids + ' kids, with ' + p.buf + '% extra. ' + esc(dtxt(p.date)) + '.</p>';
+  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '</p><p class="hint">' + p.adults + ' adults and ' + p.kids + ' kids' + (p.buf ? '. Shopping amounts include the ' + p.buf + '% extra' : ', no extra food') + '. ' + (p.date ? esc(dtxt(p.date)) + '.' : '') + '</p>' + (p.date ? (isPast(p.date) ? '<p class="err">This date has already passed. <button type="button" class="datelink" data-act="adddate">Change the date</button></p>' : '') : '<p class="err">No date yet. <button type="button" class="datelink" data-act="adddate">Add the date</button></p>');
   h += '<p><b>Menu:</b> ' + (p.dishes.length ? esc(p.dishes.map(function(d){ return d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order" : "bring") + ")"); }).join(", ")) : "nothing added yet") + '</p>';
   h += '<p><b>Shopping:</b> ' + bt.filter(function(l){ return p.bought[l.key]; }).length + ' of ' + bt.length + ' items bought</p>';
   var td = p.tasks.filter(function(t){ return t.done; }).length;
@@ -529,13 +536,14 @@ function needPlan(){ return '<section class="card"><p class="hint">Start a get-t
 function shopHtml(){
   var p = cur(); if(!p) return needPlan();
   var ls = lines(p), need = ls.filter(function(l){ return !p.have[l.key]; }), done = need.filter(function(l){ return p.bought[l.key]; }).length;
+  if(!(portions(p) > 0)) return '<section class="card"><h2>Shopping list</h2><p class="hint">Nobody is coming yet, so there is nothing to buy. Add adults or kids in the Plan tab.</p><button type="button" class="btn primary" data-act="goplan">Go to Plan</button></section>';
   if(!ls.length) return '<section class="card"><h2>Shopping list</h2><p class="hint">Nothing to buy yet. Add dishes cooked at home, or other items, in the Menu tab.</p><button type="button" class="btn primary" data-act="gomenu">Go to Menu</button></section>';
-  var h = '<section class="card sumcard"><div class="big2">' + done + ' of ' + need.length + ' bought</div><div class="bar"><i style="width:' + (need.length ? Math.round(done / need.length * 100) : 0) + '%"></i></div>' + (need.length && done === need.length ? '<p class="good">Everything is bought.</p>' : '<p class="hint">' + (need.length - done) + ' still to buy for ' + fnum(portions(p)) + ' portions.</p>') + '</section>';
+  var h = '<section class="card sumcard"><div class="big2">' + done + ' of ' + need.length + ' bought</div><div class="bar"><i style="width:' + (need.length ? Math.round(done / need.length * 100) : 0) + '%"></i></div>' + (need.length && done === need.length ? '<p class="good">Everything is bought.</p>' : '<p class="hint">' + (need.length - done) + ' still to buy for ' + fnum(portions(p)) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '.</p>') + '</section>';
   var cur2 = "";
   ls.forEach(function(l){
     if(l.sect !== cur2){ if(cur2) h += '</section>'; cur2 = l.sect; h += '<section class="card"><h2>' + esc(l.sect) + '</h2>'; }
     var b = !!p.bought[l.key], hv = !!p.have[l.key];
-    h += '<div class="shop' + (b ? " got" : "") + (hv ? " hv" : "") + '"><button type="button" class="srow2" data-act="bought" data-k="' + esc(l.key) + '" aria-pressed="' + b + '"' + (hv ? " disabled" : "") + '><span class="nm">' + esc(l.n) + '</span><span class="q">' + (hv ? "Have it" : b ? "Bought" : qtxt(l)) + '</span></button>';
+    h += '<div class="shop' + (b ? " got" : "") + (hv ? " hv" : "") + '"><button type="button" class="srow2" data-act="bought" data-k="' + esc(l.key) + '" aria-pressed="' + b + '"' + (hv ? " disabled" : "") + '><span class="nm">' + esc(l.n) + '</span><span class="q">' + (hv ? "Have it" : b ? "<s>" + esc(qtxt(l)) + "</s>Bought" : qtxt(l)) + '</span></button>';
     if(editKey === l.key) h += '<div class="edit"><input type="text" inputmode="decimal" id="shed" value="' + fnum(l.disp.v) + '" maxlength="8" aria-label="New quantity"><span>' + l.disp.u + '</span><button type="button" class="btn soft sm" data-act="edsave" data-k="' + esc(l.key) + '" data-u="' + l.disp.u + '" data-kind="' + l.kind + '">Save</button><button type="button" class="linkbtn" data-act="edcancel">Cancel</button></div>';
     else h += '<div class="sact">' + (hv ? "" : '<button type="button" class="linkbtn" data-act="edit" data-k="' + esc(l.key) + '">Change amount</button>') + '<button type="button" class="linkbtn" data-act="have" data-k="' + esc(l.key) + '">' + (hv ? "Not at home" : "Have at home") + '</button>' + (l.changed ? '<button type="button" class="linkbtn" data-act="edreset" data-k="' + esc(l.key) + '">Reset</button>' : "") + '</div>';
     h += '</div>';
@@ -605,10 +613,14 @@ document.addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
   var act = b.dataset.act, p = cur();
   if(act === "start"){
-    var o = draft; var np = newPlan({ occ:o.occ, date:o.date, adults:ni(o.adults, 10), kids:ni(o.kids, 0), mix:o.mix, meal:o.meal, buf:+o.buf, kidw:+o.kidw, ans:o.ans });
-    S.plans.unshift(np); S.cur = np.id; draft = null; save(); screen = "menu"; render(); window.scrollTo(0, 0); toast("Plan started");
+    var o = draft, ga = guestErr($("#g_ad").value, $("#g_kd").value);
+    if(ga){ toast(ga[0]); var gi = $(ga[1]); if(gi){ gi.classList.add("bad"); gi.focus(); } return; }
+    if(isPast(o.date)){ toast(PAST_MSG); var gdt = $("#g_date"); if(gdt){ gdt.classList.add("bad"); gdt.focus(); } return; }
+    var np = newPlan({ occ:o.occ, date:o.date, adults:ni(o.adults, 10), kids:ni(o.kids, 0), mix:o.mix, meal:o.meal, buf:+o.buf, kidw:+o.kidw, ans:o.ans });
+    S.plans.unshift(np); S.cur = np.id; draft = null; save(); screen = "menu"; render(); window.scrollTo(0, 0); toast(np.date ? "Plan started" : "Plan started. Add the date in the Plan tab when you know it.");
   }
   else if(act === "cancelnew"){ draft = null; render(); }
+  else if(act === "adddate"){ var gd = $("#g_date"); if(gd){ gd.scrollIntoView({ block:"center" }); gd.focus(); if(gd.showPicker) try{ gd.showPicker(); }catch(x){} } }
   else if(act === "newplan"){ draft = defaultsDraft(); screen = "plan"; render(); window.scrollTo(0, 0); }
   else if(act === "goplan"){ screen = "plan"; render(); }
   else if(act === "gomenu"){ screen = "menu"; render(); window.scrollTo(0, 0); }
@@ -659,11 +671,27 @@ document.addEventListener("click", function(e){
   }
   else if(act === "pdel"){ var pid = +b.dataset.id; arm("p" + pid, function(){ S.plans = S.plans.filter(function(x){ return x.id !== pid; }); if(S.cur === pid) S.cur = S.plans.length ? S.plans[0].id : null; save(); render(); toast("Deleted"); }); }
 });
+function guestErr(a, k){
+  a = String(a).trim(); k = String(k).trim();
+  if(/-/.test(a)) return ["The number of adults can't be negative.", "#g_ad"];
+  if(/-/.test(k)) return ["The number of kids can't be negative.", "#g_kd"];
+  if(a && !/^\d+$/.test(a)) return ["Enter the number of adults as a whole number.", "#g_ad"];
+  if(k && !/^\d+$/.test(k)) return ["Enter the number of kids as a whole number.", "#g_kd"];
+  if(!(+a + +k > 0)) return ["Add at least one guest.", "#g_ad"];
+  return null;
+}
 function onInput(e){
   var el = e.target, p = cur();
   if(el.dataset.g){
     var o = draft || p; if(!o) return;
     var k = el.dataset.g, v = el.value;
+    if(k === "adults" || k === "kids"){
+      el.classList.remove("bad");
+      var ge = guestErr(k === "adults" ? v : ($("#g_ad") || {}).value || "", k === "kids" ? v : ($("#g_kd") || {}).value || "");
+      if(ge && /negative|whole/.test(ge[0])){ if(e.type === "change"){ toast(ge[0]); el.classList.add("bad"); if(!draft){ el.value = o[k]; } } return; }
+      if(ge && e.type === "change" && !draft) toast(ge[0] + " The shopping list stays empty until then.");
+    }
+    if(k === "date"){ el.classList.toggle("bad", isPast(v)); if(e.type === "change" && isPast(v)) toast(PAST_MSG); }
     if(k === "adults" || k === "kids") o[k] = ni(v, 0); else if(k === "buf" || k === "kidw") o[k] = +v; else o[k] = k === "name" ? clean(v, 40) : v;
     if(e.type === "change" && (k === "occ" || k === "mix" || k === "meal")){ if(!draft) save(); render(); return; }
     if(!draft) save();

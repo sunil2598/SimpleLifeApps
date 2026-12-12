@@ -193,12 +193,16 @@ function shuffle(arr){
 }
 function present(){ return S.names.filter(function(x){ return x.on; }); }
 function addNames(text){
-  var parts = String(text).split(/[\n,;]+/), added = 0;
+  var parts = String(text).split(/[\n,;]+/), added = 0, renamed = [];
+  function taken(n){ return S.names.some(function(x){ return x.n.toLowerCase() === n.toLowerCase(); }); }
   parts.forEach(function(p){
     p = p.replace(/^\s*\d+[.)]\s+/, "").trim().slice(0,40);
     if(!p || S.names.length >= 200) return;
+    // Same name twice: keep both people but number the second one so the result is clear.
+    if(taken(p)){ var k = 2; while(taken(p + " (" + k + ")")) k++; renamed.push(p + " (" + k + ")"); p = p + " (" + k + ")"; }
     S.names.push({ id:S.nid++, n:p, on:true }); added++;
   });
+  addNames.renamed = renamed;
   return added;
 }
 
@@ -224,7 +228,7 @@ function scrPick(){
     '<label class="opt"><input type="radio" name="reveal" value="all"'+(S.reveal === "all" ? " checked" : "")+'><span>All at once</span></label>' +
     '<label class="opt"><input type="radio" name="reveal" value="one"'+(S.reveal === "one" ? " checked" : "")+'><span>One by one</span></label></div></fieldset></section>' +
     '<button class="btn primary big" id="go" data-act="shuffle"'+((here < 2 || (S.res && S.res.locked)) ? " disabled" : "")+'>'+(S.res && S.res.locked ? "Order is locked" : (S.res ? "Shuffle again" : "Shuffle"))+'</button>' +
-    (here < 2 ? '<p class="hint" style="text-align:center">Add at least two names, with both ticked as here.</p>' : "") +
+    (here < 2 ? '<p class="hint" style="text-align:center">'+(S.names.length < 2 ? "Add at least two names to shuffle." : "Tick at least two names as here to shuffle.")+'</p>' : "") +
     '<div id="result"></div>';
 }
 function resultHtml(){
@@ -311,7 +315,7 @@ document.addEventListener("click", function(ev){
   else if(a === "clearnames") arm(b, function(){ S.names = []; save(); render(); });
   else if(a === "next"){ if(S.res){ S.res.shown = Math.min(S.res.order.length, S.res.shown + 1); save(); renderResult(); } }
   else if(a === "showall"){ if(S.res){ S.res.shown = S.res.order.length; save(); renderResult(); } }
-  else if(a === "lock"){ if(S.res){ S.res.locked = !S.res.locked; save(); var go = $("#go"); if(go){ go.disabled = S.res.locked || present().length < 2; go.textContent = S.res.locked ? "Order is locked" : "Shuffle again"; } renderResult(); } }
+  else if(a === "lock"){ if(S.res && S.res.locked && !confirm("Unlock the order? Anyone using this phone can then shuffle again.")) return; if(S.res){ S.res.locked = !S.res.locked; save(); var go = $("#go"); if(go){ go.disabled = S.res.locked || present().length < 2; go.textContent = S.res.locked ? "Order is locked" : "Shuffle again"; } renderResult(); } }
   else if(a === "clearres") arm(b, function(){ S.res = null; save(); render(); });
   else if(a === "copy"){
     if(!S.res) return;
@@ -331,7 +335,8 @@ document.addEventListener("submit", function(ev){
   ev.preventDefault();
   if(ev.target.id === "addform"){
     var inp = $("#nm"), c = addNames(inp.value);
-    if(c){ if(S.res && !S.res.locked){ /* keep the shown order until the next shuffle */ } save(); render(); var again = $("#nm"); if(again) again.focus(); }
+    if(c){ if(S.res && !S.res.locked){ /* keep the shown order until the next shuffle */ } save(); render(); var again = $("#nm"); if(again) again.focus();
+      if(addNames.renamed && addNames.renamed.length) toast("That name was already in the list, so it was added as " + addNames.renamed.join(", ")); }
     else toast("Type a name first");
   }
   else if(ev.target.id === "gform"){

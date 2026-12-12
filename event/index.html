@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" translate="no">
+<html lang="en-IN" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -80,12 +80,13 @@
   .nav-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
   .nav button{font:inherit;font-weight:700;font-size:1rem;background:none;border:0;border-top:3px solid transparent;color:var(--ink-3);min-height:3.6rem;cursor:pointer}
   .nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
-  .toast{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));max-width:92vw;text-align:center;z-index:50;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;opacity:0;pointer-events:none;transition:opacity .2s}
   .toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 
-  input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
-  input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
+  input[type=text],input[type=date],input[type=time],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0;min-height:3.2rem}
+  input[type=text]:focus,input[type=date]:focus,input[type=time]:focus,select:focus{border-color:var(--accent);outline:none}
+  input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{opacity:.8;cursor:pointer}
   input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
   .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
   .linkbtn.armed{color:var(--bad)}
@@ -95,7 +96,7 @@
   .item:first-of-type{border-top:0;padding-top:0}
   .nav-in{grid-template-columns:repeat(2,1fr)}
   .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-  .steps button{font:inherit;font-weight:700;font-size:.68rem;border:0;border-radius:10px;min-height:2.4rem;background:var(--sunken);color:var(--ink-3);cursor:pointer;padding:0 2px}
+  .steps button{font:inherit;font-weight:700;font-size:.8rem;line-height:1.15;border:0;border-radius:10px;min-height:2.4rem;background:var(--sunken);color:var(--ink-3);cursor:pointer;padding:0 2px}
   .steps button.on{background:var(--accent);color:var(--accent-ink)}
   .steps button.done{background:var(--accent-soft);color:var(--accent)}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -2483,8 +2484,8 @@ var OCC = [
   { id:"birthday", name:"Birthday", typeLabel:"Kind of birthday", types:["Child's birthday","Birthday party","Milestone birthday","Surprise party"],
     qs:[
       { k:"who", t:"text", l:"Whose birthday?", ph:"Name", max:40, fl:"For" },
-      { k:"age", t:"text", l:"Turning (optional)", ph:"For example: 5", max:12, fl:"Turning" },
-      { k:"theme", t:"select", l:"Theme", o:["Cartoon","Superhero","Princess","Garden","Sports","Simple and elegant"], fl:"Theme" },
+      { k:"age", t:"text", l:"Turning (optional)", ph:"For example: 5", max:3, im:"numeric", fl:"Turning" },
+      { k:"theme", t:"select", l:"Party theme", o:["Cartoon","Superhero","Princess","Garden","Sports","Simple and elegant"], fl:"Theme" },
       { k:"food", t:"select", l:"Food", o:["Cake and snacks","Lunch","Dinner","High tea"], fl:"Food" },
       { k:"dress", t:"select", l:"Dress code", o:["Casual","Themed costume","Smart casual"], fl:"Dress" }
     ],
@@ -2610,7 +2611,7 @@ function isMap(u){ return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co)$/i.test(new URL
 function model(a){
   var O = occ(a), tm = timeText(a.start), te = timeText(a.end);
   var m = { occ:O ? (a.type || O.name) : "", title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60), date:dateText(a.date),
-    time:tm ? (te ? tm + " to " + te : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
+    time:tm ? (te ? tm + " to " + te + (a.end < a.start ? " (next day)" : "") : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
     sched:[], facts:[], groups:[], contacts:[], p1:a.p1 || "", p2:a.p2 || "", credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
   var mu = normUrl(a.map); if(mu && isMap(mu)) m.map = mu;
   String(a.sched || "").split("\n").forEach(function(l){
@@ -2642,7 +2643,7 @@ function icsOf(a){
   var s = /^(\d{2}):(\d{2})$/.exec(a.start || ""), e = /^(\d{2}):(\d{2})$/.exec(a.end || "");
   if(s){
     L.push("DTSTART:" + ymd(d) + "T" + s[1] + s[2] + "00");
-    if(e) L.push("DTEND:" + ymd(d) + "T" + e[1] + e[2] + "00");
+    if(e){ var ed = e[0] < s[0] ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) : d; L.push("DTEND:" + ymd(ed) + "T" + e[1] + e[2] + "00"); }
     else { var eh = (+s[1] + 2) % 24; L.push("DTEND:" + ymd(d) + "T" + p2(eh) + s[2] + "00"); }
   } else {
     var nx = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
@@ -2833,7 +2834,7 @@ function fieldHtml(q, a){
   if(q.k === "title" && occ(a)) q = { k:q.k, t:q.t, l:q.l, max:q.max, ph:occ(a).title(a) };
   var id = "f_" + q.k, v = a[q.k], h = '<div class="field">';
   if(q.t === "text" || q.t === "date" || q.t === "time"){
-    h += '<label for="' + id + '">' + esc(q.l) + '</label><input type="' + (q.t === "text" ? "text" : q.t) + '" id="' + id + '" data-f="' + q.k + '" value="' + esc(v || "") + '"' + (q.t === "text" ? ' maxlength="' + (q.max || 60) + '" placeholder="' + esc(q.ph || "") + '"' : "") + (q.im ? ' inputmode="' + q.im + '"' : "") + ' autocomplete="off">';
+    h += '<label for="' + id + '">' + esc(q.l) + '</label><input type="' + (q.t === "text" ? "text" : q.t) + '" id="' + id + '" data-f="' + q.k + '" value="' + esc(v || "") + '"' + (q.t === "text" ? ' maxlength="' + (q.max || 60) + '" placeholder="' + esc(q.ph || "") + '"' : "") + (q.t === "date" ? ' min="' + (function(d){ return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })(new Date()) + '"' : "") + (q.im ? ' inputmode="' + q.im + '"' : "") + ' autocomplete="off">';
   } else if(q.t === "area"){
     h += '<label for="' + id + '">' + esc(q.l) + '</label><textarea class="plain" id="' + id + '" data-f="' + q.k + '" maxlength="600" placeholder="' + esc(q.ph || "") + '">' + esc(v || "") + '</textarea>';
   } else if(q.t === "select"){
@@ -3103,8 +3104,16 @@ function flyerShare(a){
 function validate(st){
   var a = S.a; if(st === undefined) st = S.step;
   if(st === 0){ if(!a.occ) return "Choose the occasion."; if(!a.type) return "Choose from the second list too."; }
+  if(st === 1 && a.occ === "birthday" && clean(a.age)){
+    var ag = clean(a.age);
+    if(!/^\d{1,3}$/.test(ag) || +ag < 1 || +ag > 120) return "Turning should be a whole number from 1 to 120, or leave it empty.";
+  }
   if(st === 2){
     if(!a.date) return "Please choose the date.";
+    var td = new Date(), tk = td.getFullYear() + "-" + ("0" + (td.getMonth() + 1)).slice(-2) + "-" + ("0" + td.getDate()).slice(-2);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) return "Please choose the date.";
+    if(a.date < tk) return "That date has already passed. Please choose today or a later date.";
+    if(a.start && a.end && a.end === a.start) return "The end time can't be the same as the start time. An end time earlier than the start counts as the next day.";
     if(clean(a.map)){ var u = normUrl(a.map); if(!u || !isMap(u)) return "Please paste a Google Maps link, or leave it empty."; }
   }
   return "";

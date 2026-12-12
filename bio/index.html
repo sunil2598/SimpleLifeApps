@@ -111,7 +111,10 @@
   .okbox{background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 14px;font-weight:800}
   .pthumb{width:4.5rem;height:4.5rem;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
   .prow2{display:flex;align-items:center;gap:14px}
-  input[type=file]{font:inherit;font-size:.95rem;max-width:100%}
+  input[type=file]{font:inherit;font-size:.95rem;max-width:100%;color:var(--ink-2)}
+  input[type=file]::file-selector-button{font:inherit;font-weight:800;font-size:.95rem;min-height:2.8rem;padding:0 16px;margin-right:10px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);cursor:pointer}
+  input.bad{border-color:var(--bad)!important}
+  .ferr{margin:0;color:var(--bad);font-weight:700;font-size:.9rem}
 </style>
 <style id="bpcss">
   /* the bio page itself (fixed light colours so the saved picture matches) */
@@ -342,7 +345,8 @@ function model(a){
   var ph = clean(a.phone, 20).replace(/[^0-9+ ()-]/g, "");
   var digits = ph.replace(/[^0-9]/g, "");
   if(digits.length >= 7){
-    m.contacts.push({ l:"Call", v:ph, h:"tel:" + digits });
+    var intl = /^\s*\+/.test(ph) ? "+" + digits : digits.length === 10 ? "+91" + digits : (digits.length === 12 && digits.indexOf("91") === 0) ? "+" + digits : digits;
+    m.contacts.push({ l:"Call", v:ph, h:"tel:" + intl });
     if(a.wa !== "Do not show"){ var wn = digits.length === 10 ? "91" + digits : digits; m.contacts.push({ l:"WhatsApp", v:ph, h:"https://wa.me/" + wn }); }
   }
   var em = clean(a.email, 60);
@@ -608,11 +612,27 @@ function render(){
 /* ---------- actions ---------- */
 function validate(st){
   var a = S.a; if(st === undefined) st = S.step;
+  validate.f = "";
   if(st === 0){ if(!a.purpose) return "Choose what the page is for."; if(!a.type) return "Choose from the second list too."; }
-  if(st === 2 && !clean(a.name)) return "Please enter your name.";
+  if(st === 2){
+    if(!clean(a.name)){ validate.f = "f_name"; return "Please enter your name."; }
+    var ph = clean(a.phone, 20), pd = ph.replace(/[^0-9]/g, "");
+    if(ph && (/[^0-9+ ()-]/.test(ph) || pd.length < 7 || pd.length > 15)){ validate.f = "f_phone"; return "Please check the phone number. Use digits only, for example +91 98765 43210, or leave it empty."; }
+    var em = clean(a.email, 60);
+    if(em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ validate.f = "f_email"; return "Please check the email address, for example name@example.com, or leave it empty."; }
+    if(clean(a.link, 120) && !normUrl(a.link)){ validate.f = "f_link"; return "Please enter a web address such as example.com/yourname, or leave it empty."; }
+  }
   return "";
 }
-function showErr(m){ toast(m); }
+function showErr(m){
+  toast(m);
+  var f = validate.f && document.getElementById(validate.f); if(!f) return;
+  var old = document.getElementById(f.id + "_err"); if(old) old.remove();
+  var p = document.createElement("p"); p.className = "ferr"; p.id = f.id + "_err"; p.setAttribute("role", "alert"); p.textContent = m;
+  f.classList.add("bad"); f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-describedby", p.id);
+  f.insertAdjacentElement("afterend", p);
+  try{ f.scrollIntoView({ block:"center" }); f.focus({ preventScroll:true }); }catch(e){ f.focus(); }
+}
 function resetFrom(){ var keep = {}; ["photo","name","tag","city","langs","phone","wa","email","link","tpl","color","credit"].forEach(function(k){ if(S.a[k] !== undefined) keep[k] = S.a[k]; }); return keep; }
 
 document.addEventListener("click", function(e){
@@ -631,7 +651,7 @@ document.addEventListener("click", function(e){
   } else if(act === "color"){ a.color = b.dataset.v; save(); render(); }
   else if(act === "goto"){
     var t = +b.dataset.n;
-    for(var s2 = S.step; s2 < t; s2++){ var msg = validate(s2); if(msg){ showErr(msg); return; } }
+    for(var s2 = S.step; s2 < t; s2++){ var msg = validate(s2); if(msg){ if(s2 !== S.step){ S.step = s2; save(); render(); window.scrollTo(0, 0); } showErr(msg); return; } }
     S.step = t; save(); render(); window.scrollTo(0, 0);
   }
   else if(act === "back"){ S.step = Math.max(0, S.step - 1); save(); render(); window.scrollTo(0, 0); }
@@ -664,6 +684,7 @@ document.addEventListener("click", function(e){
 function onField(e){
   var el = e.target.closest ? e.target.closest("[data-f]") : null; if(!el) return;
   var k = el.dataset.f, a = S.a;
+  if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); var fe = document.getElementById(el.id + "_err"); if(fe) fe.remove(); }
   if(el.type === "checkbox") a[k] = el.checked;
   else if(el.type === "radio"){ if(el.checked) a[k] = el.value; }
   else a[k] = el.value;

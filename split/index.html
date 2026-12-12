@@ -87,6 +87,7 @@
   input[type=text],select{width:100%;font:inherit;font-size:1.1rem;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
   input[type=text]:focus,select:focus{border-color:var(--accent);outline:none}
   input.sm[type=number]{font-size:1.1rem;padding:11px 12px}
+  input[aria-invalid="true"]{border-color:var(--bad)}
   .linkbtn{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink-3);padding:8px 0 8px 10px;cursor:pointer;text-align:right}
   .linkbtn.armed{color:var(--bad)}
   .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -171,14 +172,27 @@ function nameOf(pid){
 /* ---------- calculation ---------- */
 function compute(){
   var d = S.draft, t = num(d.tax)/100, tp = num(d.tip)/100, P = d.people, rows, base = 0, total, warn = "", i;
+  var rawTax = parseFloat(d.tax), rawTip = parseFloat(d.tip);
+  if(rawTax < 0) return { msg:"Tax / GST can't be negative. Enter 0 or more.", bad:true };
+  if(rawTax > 100) return { msg:"Tax / GST must be 100% or less.", bad:true };
+  if(rawTip < 0) return { msg:"Tip / service can't be negative. Enter 0 or more.", bad:true };
+  if(rawTip > 100) return { msg:"Tip / service must be 100% or less.", bad:true };
+  if(rawTip > 50) warn = "The tip is more than 50%. Check that "+rawTip+"% is right.";
   if(d.mode === "equal"){
     base = num(d.bill);
+    if(String(d.bill).trim() !== "" && !(parseFloat(d.bill) > 0)) return { msg:"The amount must be more than 0.", bad:true };
     if(!(base > 0)) return { msg:"Enter the bill amount to see each person's share." };
     total = base*(1+t+tp);
     rows = P.map(function(p){ return { pid:p.id, a:total/P.length }; });
   }else{
     var sub = {}, miss = 0; P.forEach(function(p){ sub[p.id] = 0; });
     var billed = 0;
+    for(i = 0; i < d.items.length; i++){
+      if(String(d.items[i].p).trim() !== "" && parseFloat(d.items[i].p) < 0){
+        var nm = String(d.items[i].n || "").trim();
+        return { msg:"Price can't be negative" + (nm ? " (" + nm + ")" : "") + ". Enter 0 or more.", bad:true };
+      }
+    }
     d.items.forEach(function(it){
       var price = num(it.p); if(!(price > 0)) return;
       base += price;
@@ -189,7 +203,7 @@ function compute(){
     });
     if(!(base > 0)) return { msg:"Add items with prices to see each person's share." };
     if(!(billed > 0)) return { msg:"Tick who shared each item to see the split." };
-    if(miss) warn = miss+(miss === 1 ? " item is" : " items are")+" not shared by anyone and has been left out.";
+    if(miss) warn = (warn ? warn + " " : "") + miss+(miss === 1 ? " item is" : " items are")+" not shared by anyone and has been left out.";
     base = billed; total = base*(1+t+tp);
     rows = P.map(function(p){ return { pid:p.id, a:sub[p.id]*(1+t+tp) }; });
   }
@@ -244,7 +258,7 @@ function itemsHtml(){
       return '<label><input type="checkbox" data-f="ishare" data-iid="'+it.id+'" data-pid="'+p.id+'"'+(it.s.indexOf(p.id) > -1 ? " checked" : "")+'><span data-pn="'+p.id+'">'+esc(nameOf(p.id))+'</span></label>';
     }).join("");
     return '<div class="item"><div class="irow"><input type="text" class="sm" data-f="iname" data-iid="'+it.id+'" value="'+esc(it.n)+'" placeholder="Item, such as Biryani" aria-label="Item name" maxlength="40">' +
-      '<input type="number" class="sm" inputmode="decimal" min="0" step="any" data-f="iprice" data-iid="'+it.id+'" value="'+esc(it.p)+'" placeholder="Price" aria-label="Item price">' +
+      '<input type="number" class="sm" inputmode="decimal" min="0" step="any" data-f="iprice" data-iid="'+it.id+'" value="'+esc(it.p)+'" placeholder="Price" aria-label="Item price"'+(parseFloat(it.p) < 0 ? ' aria-invalid="true"' : '')+'>' +
       (d.items.length > 1 ? '<button class="linkbtn" data-act="delitem" data-iid="'+it.id+'">Remove</button>' : "") + '</div>' +
       '<div class="chks"><span>Shared by:</span>'+chks+'</div></div>';
   }).join("");
@@ -258,8 +272,8 @@ function scrSplit(){
     '<label class="opt"><input type="radio" name="mode" value="equal"'+(d.mode === "equal" ? " checked" : "")+'><span>Equally</span></label>' +
     '<label class="opt"><input type="radio" name="mode" value="items"'+(d.mode === "items" ? " checked" : "")+'><span>By items</span></label></div></fieldset>' +
     (d.mode === "equal" ? '<div class="field"><label for="bill">Bill amount ('+RS+')</label><input id="bill" type="number" inputmode="decimal" min="0" step="any" data-f="bill" value="'+esc(d.bill)+'" placeholder="for example 2400"></div>' : "") +
-    '<div class="row2"><div class="field"><label for="tax">Tax / GST (%)</label><input id="tax" type="number" inputmode="decimal" min="0" step="any" data-f="tax" value="'+esc(d.tax)+'"></div>' +
-    '<div class="field"><label for="tip">Tip / service (%)</label><input id="tip" type="number" inputmode="decimal" min="0" step="any" data-f="tip" value="'+esc(d.tip)+'"></div></div>' +
+    '<div class="row2"><div class="field"><label for="tax">Tax / GST (%)</label><input id="tax" type="number" inputmode="decimal" min="0" max="100" step="any" data-f="tax" value="'+esc(d.tax)+'"></div>' +
+    '<div class="field"><label for="tip">Tip / service (%)</label><input id="tip" type="number" inputmode="decimal" min="0" max="100" step="any" data-f="tip" value="'+esc(d.tip)+'"></div></div>' +
     '<p class="hint">Enter the amount before tax. If tax or service charge is already in your bill, leave those at 0.</p></section>' +
     peopleHtml() + (d.mode === "items" ? itemsHtml() : "") +
     '<div id="result"></div>' +
@@ -268,7 +282,7 @@ function scrSplit(){
 function updateResult(){
   var box = $("#result"); if(!box) return;
   var res = compute(); lastRes = res.rows ? res : null;
-  if(!res.rows){ box.innerHTML = '<section class="card"><p class="hint">'+res.msg+'</p></section>'; return; }
+  if(!res.rows){ box.innerHTML = '<section class="card">'+(res.bad ? '<p class="err" role="alert">'+esc(res.msg)+'</p>' : '<p class="hint">'+res.msg+'</p>')+'</section>'; return; }
   var d = S.draft, ls = d.payer ? "" : "", head;
   if(res.equal && !d.payer){
     var same = res.rows.every(function(r){ return r.a === res.rows[0].a; });
@@ -400,7 +414,7 @@ document.addEventListener("input", function(ev){
     $$("[data-pn]").forEach(function(el){ el.textContent = nameOf(+el.getAttribute("data-pn")); });
   }
   else if(f === "iname"){ var i1 = findItem(+t.getAttribute("data-iid")); if(i1) i1.n = t.value; }
-  else if(f === "iprice"){ var i2 = findItem(+t.getAttribute("data-iid")); if(i2) i2.p = t.value; }
+  else if(f === "iprice"){ var i2 = findItem(+t.getAttribute("data-iid")); if(i2) i2.p = t.value; if(parseFloat(t.value) < 0) t.setAttribute("aria-invalid", "true"); else t.removeAttribute("aria-invalid"); }
   else if(f === "dtax"){ S.settings.tax = num(t.value); save(); return; }
   else if(f === "dtip"){ S.settings.tip = num(t.value); save(); return; }
   save(); showSummary = false; updateResult();
