@@ -183,6 +183,12 @@
   .catrow{ grid-template-columns:minmax(0,1fr) 2.8rem auto auto !important; gap:.4rem; align-items:center }
   .catrow.new{ grid-template-columns:minmax(0,1fr) 2.8rem auto !important }
   .catrow .in{ min-width:0; width:100% }
+  /* Phones: the category name gets its own full-width row, colour and buttons go on the row below */
+  @media (max-width:520px){
+    .catrow{ grid-template-columns:2.8rem 1fr 1fr !important }
+    .catrow.new{ grid-template-columns:2.8rem 1fr !important }
+    .catrow .in[name="name"]{ grid-column:1 / -1 }
+  }
 
   .nav{
     position:fixed; bottom:0; left:0; right:0; z-index:20;
@@ -987,9 +993,14 @@
         var cg = e._gt ? onDay(e._gd || today(), e._gt) : null;
         var cd = e._dt ? onDay(e._dd || e._gd || today(), e._dt) : null;
         if(cg && cd && cd.getTime() < cg.getTime()){ toast("The deadline must be on or after the goal date"); return; }
+        // A new task with only a goal time that has passed moves to tomorrow on save, and its date-less deadline moves with it.
+        if(cd && !e.id && cg && cg.getTime() < Date.now() && !e._gd && !e._dd){ cd = new Date(cd.getTime()); cd.setDate(cd.getDate()+1); }
         var oldD = e.id && task(e.id) ? task(e.id).d : null;
         var changedD = !e.id || !oldD || !cd || Math.abs(new Date(oldD).getTime() - cd.getTime()) > 60000;
-        if(cd && changedD && cd.getTime() < Date.now() && (e._dd || e._gd)){ toast("That deadline has already passed — choose a later date or time"); return; }
+        if(cd && changedD && cd.getTime() < Date.now()){
+          toast((e._dd || e._gd) ? "That deadline has already passed — choose a later date or time" : "That deadline time has already passed today — choose a later time or add a date");
+          return;
+        }
       }
       var t = e.id ? task(e.id) : null;
       if(!t){ t = { id: uid(), created: new Date().toISOString(), s:"pending" }; TASKS.push(t); }
