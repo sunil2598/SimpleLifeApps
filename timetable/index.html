@@ -25,7 +25,13 @@ li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px
 .time{display:block;color:var(--ink-2);font-size:1rem}
 li button{width:auto;flex:none}
 .empty{color:var(--ink-2)}
-#error,#status{color:var(--ink);font-weight:600}
+#error,#status,#formMsg{color:var(--ink);font-weight:600}
+#error{color:var(--bad)}
+:root{--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bad:#ff8a80}}
+:root[data-theme=dark]{--bad:#ff8a80}
+li.past{opacity:.6}
+td button.added{outline:3px solid var(--accent);outline-offset:1px}
 :root{--sub-blue:#cfe0ff;--sub-green:#cdeed2;--sub-red:#ffd5d5;--sub-orange:#ffdfc2;--sub-purple:#e8d9fb;--sub-pink:#fbd6ea;--sub-teal:#c5ecec;--sub-yellow:#f8ecb0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sub-blue:#1f3a6e;--sub-green:#1e4d2b;--sub-red:#6a2830;--sub-orange:#66401a;--sub-purple:#45306b;--sub-pink:#642a4f;--sub-teal:#15494c;--sub-yellow:#54490f}}
 :root[data-theme=dark]{--sub-blue:#1f3a6e;--sub-green:#1e4d2b;--sub-red:#6a2830;--sub-orange:#66401a;--sub-purple:#45306b;--sub-pink:#642a4f;--sub-teal:#15494c;--sub-yellow:#54490f}
@@ -33,13 +39,14 @@ li.now{border:3px solid var(--accent)}
 .badge{display:inline-block;margin-left:8px;padding:0 8px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:.85rem;font-weight:700}
 .next{font-weight:700}
 li .time,li.brk{color:var(--ink)}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.85rem}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table{border-collapse:collapse;width:max-content;min-width:100%;font-size:.85rem}
 caption{display:none}
-th,td{border:1px solid var(--line);padding:3px;vertical-align:top;background:var(--surface);overflow-wrap:anywhere}
-thead th,tbody th{padding:6px 4px}
-tbody th{position:sticky;left:0}
+th,td{border:1px solid var(--line);padding:3px;vertical-align:top;background:var(--surface);overflow-wrap:break-word}
+thead th,tbody th{padding:6px 4px;white-space:nowrap}
+tbody th{position:sticky;left:0;z-index:1;text-align:left}
 td{min-width:84px}
+td button{min-width:84px;max-width:10rem}
 tr.brk th,tr.brk td{background:var(--sunken);color:var(--ink-2)}
 td button{display:block;min-height:48px;padding:4px;border-radius:8px;text-align:left;line-height:1.25;color:var(--ink)}
 td button+button{margin-top:3px}
@@ -60,7 +67,9 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
   body{max-width:none;padding:0;background:#fff;color:#000}
   body>*:not(#week),#week>*:not(.scroll){display:none!important}
   .scroll{overflow:visible}
-  table{table-layout:fixed;font-size:11px}
+  table{table-layout:fixed;width:100%;min-width:0;font-size:11px}
+  thead th,tbody th{white-space:normal}
+  td button{max-width:none}
   caption{display:table-caption;font-size:20px;font-weight:700;padding-bottom:8px}
   th,td{min-width:0}
   tbody th{position:static}
@@ -69,7 +78,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
 </style>
 </head>
 <body>
-<a href="../">SK Free Toolkit</a>
+<a href="../">&lsaquo;&nbsp;SK Free Toolkit</a>
 <h1>Timetable</h1>
 
 <div id="list"></div>
@@ -99,6 +108,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
   <button type="button" id="cancel" class="plain" hidden>Cancel</button>
 </form>
 <p id="error" role="alert"></p>
+<p id="formMsg" role="status"></p>
 
 <h2>Copy a day</h2>
 <form id="copyForm">
@@ -235,6 +245,24 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
     return {day: date.getDay(), items: items, current: current, next: later(now)};
   }
 
+  // A period is finished once its end time (or the next period, or one hour) has passed.
+  function finishedBy(e, items, now){
+    var start = minutes(e.time);
+    var after = items.filter(function(x){ return minutes(x.time) > start; })[0];
+    var end = endOf(e) ? minutes(endOf(e)) : after ? minutes(after.time) : start + 60;
+    return end <= now;
+  }
+
+  // TT-02: periods on the same day that share any time.
+  function overlaps(day, start, end, skip){
+    var s1 = minutes(start), e1 = end ? minutes(end) : s1 + 1;
+    return dayItems(day).filter(function(o){
+      if (o === skip) return false;
+      var s2 = minutes(o.time), e2 = endOf(o) ? minutes(endOf(o)) : s2 + 1;
+      return s1 < e2 && s2 < e1;
+    });
+  }
+
   function signature(s){
     return s.day + "|" + s.current.map(function(e){ return s.items.indexOf(e); }) + "|" + s.items.indexOf(s.next);
   }
@@ -255,17 +283,20 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
     var section = el("section", "", "today");
     section.appendChild(el("h2", "Today (" + DAYS[s.day] + ")"));
     if (!s.items.length) section.appendChild(el("p", "No entries for today.", "empty"));
-    else section.appendChild(el("p", s.next ? "Next: " + s.next.subject + " at " + s.next.time : "Nothing else later today.", "next"));
+    else section.appendChild(el("p", s.next ? "Next: " + s.next.subject + " at " + s.next.time : "No more periods later today.", "next"));
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
 
     var ul = el("ul");
     s.items.forEach(function(entry){
       var current = s.current.indexOf(entry) !== -1;
-      var li = el("li", "", (isBreak(entry) ? "brk" : "") + (current ? " now" : ""));
+      var done = !current && finishedBy(entry, s.items, nowMin);
+      var li = el("li", "", (isBreak(entry) ? "brk" : "") + (current ? " now" : "") + (done ? " past" : ""));
       li.style.background = "var(" + fill(entry) + ")";
       if (current) li.setAttribute("aria-current", "time");
       var info = el("div", "", "info");
       var time = el("span", span(entry), "time");
       if (current) time.appendChild(el("span", "Now", "badge"));
+      if (done) time.appendChild(el("span", " (finished)"));
       info.appendChild(time);
       info.appendChild(el("strong", entry.subject));
       if (whoOf(entry)) info.appendChild(el("span", whoOf(entry), "time"));
@@ -340,6 +371,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
           if (whoOf(entry)) b.appendChild(el("small", whoOf(entry)));
           if (!row.sameEnd && endOf(entry)) b.appendChild(el("small", "to " + endOf(entry)));
           b.setAttribute("aria-label", "Edit " + entry.subject + ", " + DAYS[data.days[i]] + " " + span(entry));
+          b.setAttribute("data-key", entries.indexOf(entry));
           b.addEventListener("click", function(){ startEditing(entry); });
           td.appendChild(b);
         });
@@ -388,6 +420,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
 
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
+    document.getElementById("formMsg").textContent = "";
     var subject = subjectIn.value.trim();
     if (!subject || !timeIn.value || (endIn.required && !endIn.value)) {
       error.textContent = "Enter the start and end times and a subject.";
@@ -397,6 +430,10 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
       error.textContent = "The end time must be after the start time.";
       return;
     }
+    var clash = overlaps(Number(daySel.value), timeIn.value, endIn.value, editing);
+    if (clash.length && !confirm("This overlaps " + clash.map(function(o){ return o.subject + " (" + span(o) + ")"; }).join(", ") +
+        " on " + DAYS[Number(daySel.value)] + ". Save it anyway?")) return;
+    var wasEditing = !!editing;
     var entry = editing || {};
     entry.day = Number(daySel.value);
     entry.time = timeIn.value;
@@ -410,6 +447,13 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
     clearFields();
     save();
     render();
+    document.getElementById("formMsg").textContent = (wasEditing ? "Saved " : "Added ") + entry.subject + " on " + DAYS[entry.day] + " at " + entry.time + ".";
+    var cellBtn = document.querySelector("#grid button[data-key='" + entries.indexOf(entry) + "']");
+    if (cellBtn) {
+      cellBtn.classList.add("added");
+      if (cellBtn.scrollIntoView) cellBtn.scrollIntoView({block: "center", inline: "nearest"});
+      setTimeout(function(){ cellBtn.classList.remove("added"); }, 3000);
+    }
   });
 
   document.getElementById("remove").addEventListener("click", function(){ remove(editing); });
