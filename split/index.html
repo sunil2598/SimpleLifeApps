@@ -171,8 +171,15 @@ function nameOf(pid){
 /* ---------- calculation ---------- */
 function compute(){
   var d = S.draft, t = num(d.tax)/100, tp = num(d.tip)/100, P = d.people, rows, base = 0, total, warn = "", i;
+  var rawTax = parseFloat(d.tax), rawTip = parseFloat(d.tip);
+  if(rawTax < 0) return { msg:"Tax / GST can't be negative. Enter 0 or more.", bad:true };
+  if(rawTax > 100) return { msg:"Tax / GST must be 100% or less.", bad:true };
+  if(rawTip < 0) return { msg:"Tip / service can't be negative. Enter 0 or more.", bad:true };
+  if(rawTip > 100) return { msg:"Tip / service must be 100% or less.", bad:true };
+  if(rawTip > 50) warn = "The tip is more than 50%. Check that "+rawTip+"% is right.";
   if(d.mode === "equal"){
     base = num(d.bill);
+    if(String(d.bill).trim() !== "" && !(parseFloat(d.bill) > 0)) return { msg:"The amount must be more than 0.", bad:true };
     if(!(base > 0)) return { msg:"Enter the bill amount to see each person's share." };
     total = base*(1+t+tp);
     rows = P.map(function(p){ return { pid:p.id, a:total/P.length }; });
@@ -189,7 +196,7 @@ function compute(){
     });
     if(!(base > 0)) return { msg:"Add items with prices to see each person's share." };
     if(!(billed > 0)) return { msg:"Tick who shared each item to see the split." };
-    if(miss) warn = miss+(miss === 1 ? " item is" : " items are")+" not shared by anyone and has been left out.";
+    if(miss) warn = (warn ? warn + " " : "") + miss+(miss === 1 ? " item is" : " items are")+" not shared by anyone and has been left out.";
     base = billed; total = base*(1+t+tp);
     rows = P.map(function(p){ return { pid:p.id, a:sub[p.id]*(1+t+tp) }; });
   }
@@ -258,8 +265,8 @@ function scrSplit(){
     '<label class="opt"><input type="radio" name="mode" value="equal"'+(d.mode === "equal" ? " checked" : "")+'><span>Equally</span></label>' +
     '<label class="opt"><input type="radio" name="mode" value="items"'+(d.mode === "items" ? " checked" : "")+'><span>By items</span></label></div></fieldset>' +
     (d.mode === "equal" ? '<div class="field"><label for="bill">Bill amount ('+RS+')</label><input id="bill" type="number" inputmode="decimal" min="0" step="any" data-f="bill" value="'+esc(d.bill)+'" placeholder="for example 2400"></div>' : "") +
-    '<div class="row2"><div class="field"><label for="tax">Tax / GST (%)</label><input id="tax" type="number" inputmode="decimal" min="0" step="any" data-f="tax" value="'+esc(d.tax)+'"></div>' +
-    '<div class="field"><label for="tip">Tip / service (%)</label><input id="tip" type="number" inputmode="decimal" min="0" step="any" data-f="tip" value="'+esc(d.tip)+'"></div></div>' +
+    '<div class="row2"><div class="field"><label for="tax">Tax / GST (%)</label><input id="tax" type="number" inputmode="decimal" min="0" max="100" step="any" data-f="tax" value="'+esc(d.tax)+'"></div>' +
+    '<div class="field"><label for="tip">Tip / service (%)</label><input id="tip" type="number" inputmode="decimal" min="0" max="100" step="any" data-f="tip" value="'+esc(d.tip)+'"></div></div>' +
     '<p class="hint">Enter the amount before tax. If tax or service charge is already in your bill, leave those at 0.</p></section>' +
     peopleHtml() + (d.mode === "items" ? itemsHtml() : "") +
     '<div id="result"></div>' +
@@ -268,7 +275,7 @@ function scrSplit(){
 function updateResult(){
   var box = $("#result"); if(!box) return;
   var res = compute(); lastRes = res.rows ? res : null;
-  if(!res.rows){ box.innerHTML = '<section class="card"><p class="hint">'+res.msg+'</p></section>'; return; }
+  if(!res.rows){ box.innerHTML = '<section class="card">'+(res.bad ? '<p class="err" role="alert">'+esc(res.msg)+'</p>' : '<p class="hint">'+res.msg+'</p>')+'</section>'; return; }
   var d = S.draft, ls = d.payer ? "" : "", head;
   if(res.equal && !d.payer){
     var same = res.rows.every(function(r){ return r.a === res.rows[0].a; });
