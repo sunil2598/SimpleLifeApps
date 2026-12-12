@@ -61,6 +61,7 @@
   input[type=number],textarea{width:100%;font:inherit;font-size:1.4rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
   textarea{font-size:.85rem;font-weight:500;min-height:7rem;font-family:ui-monospace,Menlo,Consolas,monospace}
   input[type=number]:focus,textarea:focus{border-color:var(--accent);outline:none}
+  input::placeholder,textarea::placeholder{color:var(--ink-3);font-weight:400;font-style:italic;opacity:.75}
   .btn{display:flex;align-items:center;justify-content:center;min-height:3.3rem;border-radius:14px;font:inherit;font-weight:800;font-size:1.05rem;border:0;cursor:pointer;width:100%;text-decoration:none}
   .btn.primary{background:var(--accent);color:var(--accent-ink)}
   .btn.soft{background:var(--accent-soft);color:var(--accent)}
@@ -221,8 +222,8 @@ function scrCalc(){
   var heightHtml = imp
     ? '<div class="row2"><div class="field"><label for="ft">Height (feet)</label><input id="ft" type="number" inputmode="numeric" min="0" step="1" value="'+ft+'"></div>' +
       '<div class="field"><label for="inch">Inches</label><input id="inch" type="number" inputmode="decimal" min="0" step="0.5" value="'+inch+'"></div></div>'
-    : '<div class="field"><label for="hcm">Height (cm)</label><input id="hcm" type="number" inputmode="decimal" min="0" step="0.1" value="'+hv+'" placeholder="for example 165"></div>';
-  var weightHtml = '<div class="field"><label for="wt">Weight ('+(imp?"lb":"kg")+')</label><input id="wt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="'+(imp?"for example 150":"for example 68")+'"></div>';
+    : '<div class="field"><label for="hcm">Height (cm)</label><input id="hcm" type="number" inputmode="decimal" min="0" step="0.1" value="'+hv+'" placeholder="e.g. 165"></div>';
+  var weightHtml = '<div class="field"><label for="wt">Weight ('+(imp?"lb":"kg")+')</label><input id="wt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="'+(imp?"e.g. 150":"e.g. 68")+'"></div>';
   return '<section class="card"><h2>Your details</h2>'+heightHtml+weightHtml+'</section><div id="result"></div>';
 }
 function readInputs(){
@@ -266,7 +267,9 @@ function update(){
   else if(b >= bd.cut[1]) delta = "Lose about "+dtxt(r.w - hi);
   else delta = "You are in the healthy range";
   cur = { h:r.h, w:r.w, bmi:b };
+  var odd = b < 12 || b > 60;
   box.innerHTML =
+    (odd ? '<div class="err" role="alert">A BMI of '+fmt(b,1)+' is far outside the usual range. Please check that the height and weight are correct.</div>' : "") +
     '<section class="card"><h2>Your result</h2>' +
     '<div><div class="bignum t-'+k+'">'+fmt(b,1)+'</div><div class="catname t-'+k+'">'+CATS[k]+'</div></div>' +
     scale(b) +
