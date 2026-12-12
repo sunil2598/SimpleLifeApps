@@ -2611,7 +2611,7 @@ function isMap(u){ return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co)$/i.test(new URL
 function model(a){
   var O = occ(a), tm = timeText(a.start), te = timeText(a.end);
   var m = { occ:O ? (a.type || O.name) : "", title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60), date:dateText(a.date),
-    time:tm ? (te ? tm + " to " + te : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
+    time:tm ? (te ? tm + " to " + te + (a.end < a.start ? " (next day)" : "") : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
     sched:[], facts:[], groups:[], contacts:[], p1:a.p1 || "", p2:a.p2 || "", credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
   var mu = normUrl(a.map); if(mu && isMap(mu)) m.map = mu;
   String(a.sched || "").split("\n").forEach(function(l){
@@ -2643,7 +2643,7 @@ function icsOf(a){
   var s = /^(\d{2}):(\d{2})$/.exec(a.start || ""), e = /^(\d{2}):(\d{2})$/.exec(a.end || "");
   if(s){
     L.push("DTSTART:" + ymd(d) + "T" + s[1] + s[2] + "00");
-    if(e) L.push("DTEND:" + ymd(d) + "T" + e[1] + e[2] + "00");
+    if(e){ var ed = e[0] < s[0] ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) : d; L.push("DTEND:" + ymd(ed) + "T" + e[1] + e[2] + "00"); }
     else { var eh = (+s[1] + 2) % 24; L.push("DTEND:" + ymd(d) + "T" + p2(eh) + s[2] + "00"); }
   } else {
     var nx = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
@@ -3113,7 +3113,7 @@ function validate(st){
     var td = new Date(), tk = td.getFullYear() + "-" + ("0" + (td.getMonth() + 1)).slice(-2) + "-" + ("0" + td.getDate()).slice(-2);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) return "Please choose the date.";
     if(a.date < tk) return "That date has already passed. Please choose today or a later date.";
-    if(a.start && a.end && a.end <= a.start) return "The end time must be after the start time.";
+    if(a.start && a.end && a.end === a.start) return "The end time can't be the same as the start time. An end time earlier than the start counts as the next day.";
     if(clean(a.map)){ var u = normUrl(a.map); if(!u || !isMap(u)) return "Please paste a Google Maps link, or leave it empty."; }
   }
   return "";
