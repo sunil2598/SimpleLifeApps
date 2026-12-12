@@ -1,5 +1,5 @@
 // Keeps the apps available without internet. Bump VERSION to force a refresh.
-var VERSION = "skft-20261210235437";
+var VERSION = "skft-1.0.1-20261212";
 var SHELL = ["./", "bio/index.html", "bio/", "bmi/index.html", "bmi/", "event/index.html", "event/", "gt/index.html", "gt/", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "index.html", "manifest.webmanifest", "med/index.html", "med/", "picker/index.html", "picker/", "qr/index.html", "qr/", "shared/theme/theme-config.js", "shared/theme/theme.js", "shared/upi-payment/upi-config.js", "shared/upi-payment/upi-payment.css", "shared/upi-payment/upi-payment.js", "split/index.html", "split/", "timetable/index.html", "timetable/", "todo/index.html", "todo/"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
