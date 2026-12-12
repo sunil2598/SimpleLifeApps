@@ -84,7 +84,7 @@
   .sync.ok i{ background:var(--good) }
   .sync span{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 
-  main{ flex:1; padding:1rem 1rem 8rem }
+  main{ flex:1; padding:1rem 1rem calc(10.5rem + env(safe-area-inset-bottom, 0px)) }
 
   .qadd{ display:flex; gap:.5rem; margin:0 0 1.25rem }
   .qadd input{
@@ -180,6 +180,9 @@
   .dot.done{ background:var(--good); color:#fff }
   .dot.skipped{ background:var(--sunken); color:var(--ink-3) }
   .dot.pending{ background:var(--warn-soft); color:var(--warn) }
+  .catrow{ grid-template-columns:minmax(0,1fr) 2.8rem auto auto !important; gap:.4rem; align-items:center }
+  .catrow.new{ grid-template-columns:minmax(0,1fr) 2.8rem auto !important }
+  .catrow .in{ min-width:0; width:100% }
 
   .nav{
     position:fixed; bottom:0; left:0; right:0; z-index:20;
@@ -336,7 +339,7 @@
         if(label != null) b.textContent = old;
         if(cls) b.classList.remove(cls);
       }
-    }, 4000);
+    }, 8000);
     return false;
   }
 
@@ -679,14 +682,14 @@
   function scrSettings(){
     var out = '<div class="card"><div class="lbl">Categories</div><div class="stack">';
     CFG.cats.forEach(function(c){
-      out += '<form class="split" data-a="cat" data-id="'+esc(c.id)+'" style="grid-template-columns:2.6rem 1fr auto auto;gap:.4rem;align-items:center">'
+      out += '<form class="split catrow" data-a="cat" data-id="'+esc(c.id)+'">'
         + '<input class="in" name="name" value="'+esc(c.name)+'" style="padding:9px 10px" aria-label="Name">'
         + '<input type="color" name="colour" value="'+esc(c.colour)+'" style="width:44px;height:40px;border:0;background:none;padding:0" aria-label="Colour">'
         + '<button class="mini" type="submit">Save</button>'
         + '<button class="mini" type="button" data-a="catdel" data-id="'+esc(c.id)+'" style="color:var(--bad)">Remove</button>'
         + "</form>";
     });
-    out += '<form class="split" data-a="catnew" style="grid-template-columns:2.6rem 1fr auto;gap:.4rem;align-items:center;margin-top:.5rem">'
+    out += '<form class="split catrow new" data-a="catnew" style="margin-top:.5rem">'
       + '<input class="in" name="name" placeholder="New category" required style="padding:9px 10px" aria-label="New name">'
       + '<input type="color" name="colour" value="#6366f1" style="width:44px;height:40px;border:0;background:none;padding:0" aria-label="New colour">'
       + '<button class="mini solid" type="submit">Add</button></form>';
@@ -768,7 +771,9 @@
         var kk = dkey(d);
         if(showsOn(t, kk)){
           var s = ((t.days||{})[kk]||{}).s || (kk===today() ? "pending" : "skipped");
-          cells.push('<span class="dot '+s+'" title="'+kk+'">'+""+"</span>");
+          var sl = s==="done" ? "done" : s==="skipped" ? "missed or skipped" : "not done yet";
+          var dl = dayStart(kk).toLocaleDateString(LOCALE,{weekday:"short",day:"numeric",month:"short"});
+          cells.push('<span class="dot '+s+'" role="img" title="'+esc(dl+": "+sl)+'" aria-label="'+esc(dl+": "+sl)+'">'+(s==="done"?"✓":s==="skipped"?"–":"•")+"</span>");
         }
         d.setDate(d.getDate()+1);
       }
@@ -803,7 +808,7 @@
 
     if(daily){
       out += '<div class="field"><div class="lbl">Repeat on</div><div class="days">'
-        + DAYS.map(function(l,i){ return '<button type="button" data-a="fday" data-v="'+i+'" aria-pressed="'+(rep.indexOf(i)!==-1)+'">'+l+"</button>"; }).join("")
+        + DAYS.map(function(l,i){ return '<button type="button" data-a="fday" data-v="'+i+'" aria-label="'+DAYNAMES[i]+'" title="'+DAYNAMES[i]+'" aria-pressed="'+(rep.indexOf(i)!==-1)+'">'+l+"</button>"; }).join("")
         + "</div></div>"
         + '<div class="split"><div class="field"><label class="lbl" for="fGT">Goal time</label><input class="in" id="fGT" type="time" value="'+esc(e.gt||"")+'"></div>'
         + '<div class="field"><label class="lbl" for="fDT">Deadline time</label><input class="in" id="fDT" type="time" value="'+esc(e.dt||"")+'"></div></div>';
@@ -858,7 +863,7 @@
         pr.hidden = false;
         el("hProgFill").style.width = Math.round(g.done/g.total*100)+"%";
         el("hProgTxt").textContent = g.done===g.total
-          ? "All done for today"
+          ? g.done+" of "+g.total+" done · All done for today"
           : g.done+" of "+g.total+" done";
       } else pr.hidden = true;
     } else pr.hidden = true;
@@ -875,6 +880,7 @@
     var cur = occ(t,k).status;
     setStatus(t, k, cur==="done" ? "pending" : "done");
     render();
+    if(cur!=="done") toast("Marked done — tap Undo on the task to reopen it");
   }
   function doExtend(id, field, mins){
     var t = task(id); if(!t) return;
@@ -937,8 +943,10 @@
     }
     else if(a==="cf"){ UI.catFilter = (UI.catFilter===id) ? null : id; render(); }
     else if(a==="catdel"){
+      var rc = cat(id), used = TASKS.filter(function(t){ return t.cat===id && !t.archived; }).length;
+      if(!arm(b, "Tap again", "arm")){ toast("Tap Remove again to remove " + (rc ? "“"+rc.name+"”" : "this category") + (used ? " ("+used+" task"+(used===1?"":"s")+" will have no category)" : "")); return; }
       CFG.cats = CFG.cats.filter(function(c){ return c.id!==id; });
-      persistCfg(); render();
+      persistCfg(); render(); toast("Category removed");
     }
     else if(a==="examples"){ addExamples(); }
     else if(a==="size"){ applySize(b.getAttribute("data-v")); render(); }
@@ -958,7 +966,7 @@
 
     if(a==="qadd"){
       var qi = el("qIn"); if(!qi) return;
-      var qt = (qi.value||"").trim(); if(!qt) return;
+      var qt = (qi.value||"").trim(); if(!qt){ toast("Type a task first"); qi.focus(); return; }
       var nt = { id:uid(), created:new Date().toISOString(), title:qt, notes:null, cat:null,
                  pri:"normal", type:"once", s:"pending", g:null, d:null };
       TASKS.push(nt); persist(nt);
@@ -973,6 +981,16 @@
       var e = UI.edit || {};
       var title = (e.title||"").trim(); if(!title){ toast("Give it a title"); return; }
       var daily = e.type==="daily";
+      if(daily && !(e.repeat && e.repeat.length)){ toast("Choose at least one day"); return; }
+      if(daily && e._gt && e._dt && e._dt < e._gt){ toast("The deadline time must be on or after the goal time"); return; }
+      if(!daily){
+        var cg = e._gt ? onDay(e._gd || today(), e._gt) : null;
+        var cd = e._dt ? onDay(e._dd || e._gd || today(), e._dt) : null;
+        if(cg && cd && cd.getTime() < cg.getTime()){ toast("The deadline must be on or after the goal date"); return; }
+        var oldD = e.id && task(e.id) ? task(e.id).d : null;
+        var changedD = !e.id || !oldD || !cd || Math.abs(new Date(oldD).getTime() - cd.getTime()) > 60000;
+        if(cd && changedD && cd.getTime() < Date.now() && (e._dd || e._gd)){ toast("That deadline has already passed — choose a later date or time"); return; }
+      }
       var t = e.id ? task(e.id) : null;
       if(!t){ t = { id: uid(), created: new Date().toISOString(), s:"pending" }; TASKS.push(t); }
       t.title = title;
@@ -1006,7 +1024,9 @@
       var icon = "";
       var name = (f.name.value||"").trim();
       var colour = f.colour.value || "#6366f1";
-      if(!name) return;
+      if(!name){ toast("Type a category name"); return; }
+      var selfId = a==="cat" ? f.getAttribute("data-id") : null;
+      if(CFG.cats.some(function(x){ return x.id!==selfId && String(x.name).trim().toLowerCase()===name.toLowerCase(); })){ toast("There is already a category called “"+name+"”"); return; }
       if(a==="cat"){
         var c = cat(f.getAttribute("data-id"));
         if(c){ c.icon=icon; c.name=name; c.colour=colour; }
@@ -1049,6 +1069,16 @@
     var payload = JSON.stringify({ app:"todo-list", version:1, exportedAt:new Date().toISOString(),
       cats:CFG.cats, tasks:TASKS.map(function(t){ var o=clean(t); o.id=t.id; return o; }) }, null, 2);
     var name = "todo-list-backup-"+today()+".json";
+    if(!(window.claude && window.claude.use)){
+      try{
+        var url = URL.createObjectURL(new Blob([payload], {type:"application/json"}));
+        var link = document.createElement("a"); link.href = url; link.download = name;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+        toast("Backup saved to your downloads");
+        return;
+      }catch(err){ showCopy(payload); return; }
+    }
     if(window.claude && window.claude.use){
       window.claude.use("downloads").then(function(dl){
         if(!dl){ showCopy(payload); return; }
@@ -1092,7 +1122,7 @@
   loadLocal();
   render();
   el("fab").addEventListener("click", function(){
-    UI.edit = { type:"once", cat:(CFG.cats[0]||{}).id, pri:"normal", repeat:[0,1,2,3,4,5,6] };
+    UI.edit = { type:"once", cat:null, pri:"normal", repeat:[0,1,2,3,4,5,6] };
     UI.screen = "form"; render(); window.scrollTo(0,0);
     setTimeout(function(){ var n = el("fT"); if(n) n.focus(); }, 60);
   });
