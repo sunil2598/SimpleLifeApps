@@ -2483,7 +2483,7 @@ var LAST = 4;
 var OCC = [
   { id:"birthday", name:"Birthday", typeLabel:"Kind of birthday", types:["Child's birthday","Birthday party","Milestone birthday","Surprise party"],
     qs:[
-      { k:"who", t:"text", l:"Whose birthday?", ph:"Name", max:40, fl:"For" },
+      { k:"who", t:"text", l:"Whose birthday?", ph:"Name", max:40, fl:"Birthday of" },
       { k:"age", t:"text", l:"Turning (optional)", ph:"For example: 5", max:3, im:"numeric", fl:"Turning" },
       { k:"theme", t:"select", l:"Party theme", o:["Cartoon","Superhero","Princess","Garden","Sports","Simple and elegant"], fl:"Theme" },
       { k:"food", t:"select", l:"Food", o:["Cake and snacks","Lunch","Dinner","High tea"], fl:"Food" },
@@ -2504,14 +2504,14 @@ var OCC = [
       { k:"dress", t:"select", l:"Dress code", o:["Traditional","Formal","No special dress code"], fl:"Dress" },
       { k:"fam", t:"text", l:"With the families of (optional)", ph:"Family names", max:70, fl:"Families" }
     ],
-    title:function(a){ return a.names ? a.names + (a.type ? " - " + a.type : "") : (a.type || "Wedding"); },
+    title:function(a){ return a.names ? (a.type ? a.type + " of " : "") + a.names : (a.type || "Wedding"); },
     draft:function(a){
       var s = "We joyfully invite you to the " + (a.type ? a.type.toLowerCase() : "celebration") + (a.names ? " of " + a.names : "") + ".";
-      if(a.sess) s += " " + a.sess + ".";
+      if(a.sess) s += " " + (SESS_TEXT[a.sess] || a.sess + ".");
       if(a.food) s += " " + a.food + " will be served.";
       return s + " Your blessings and your presence will mean a lot to us.";
     } },
-  { id:"church", name:"Church programme", typeLabel:"Kind of programme", types:["Special service","Fellowship or retreat","Youth meet","Prayer meeting","Choir programme","Christmas or Easter programme","Baptism or dedication"],
+  { id:"church", name:"Church programme", typeLabel:"Kind of programme", types:["Special service","Fellowship","Retreat","Youth meet","Prayer meeting","Choir programme","Christmas programme","Easter programme","Baptism","Dedication"],
     qs:[
       { k:"church", t:"text", l:"Church name (optional)", ph:"Name of the church", max:60, fl:"Church" },
       { k:"guest", t:"text", l:"Speaker or guest (optional)", ph:"Name", max:50, fl:"Guest" },
@@ -2520,13 +2520,15 @@ var OCC = [
     ],
     title:function(a){ return (a.type || "Church Programme") + (a.church ? " at " + a.church : ""); },
     draft:function(a){
-      var s = "You are warmly invited to " + (a.type ? "the " + a.type.toLowerCase() : "our programme") + (a.church ? " at " + a.church : "") + ".";
+      var s = "You are warmly invited to " + (a.type ? "the " + soft(a.type) : "our programme") + (a.church ? " at " + a.church : "") + ".";
       if(a.guest) s += " Our guest: " + a.guest + ".";
-      if(arr(a.inv).length) s += " Invited: " + list(a.inv).toLowerCase() + ".";
+      var inv = arr(a.inv).filter(function(x){ return x !== "Everyone"; }).map(soft);
+      if(arr(a.inv).indexOf("Everyone") >= 0) s += " Everyone is welcome" + (inv.length ? ", especially " + list(inv) : "") + ".";
+      else if(inv.length) s += " It is especially for " + list(inv) + ".";
       if(a.food && a.food !== "No food") s += " " + a.food + " will be served.";
       return s + " Please come and join us.";
     } },
-  { id:"together", name:"Get-together", typeLabel:"Kind of get-together", types:["Family get-together","Reunion","House warming","Farewell","Festival celebration","Picnic or outing"],
+  { id:"together", name:"Get-together", typeLabel:"Kind of get-together", types:["Family get-together","Reunion","House warming","Farewell","Festival celebration","Picnic","Outing"],
     qs:[
       { k:"food", t:"select", l:"Food", o:["Snacks","Lunch","Dinner","Everyone brings a dish"], fl:"Food" },
       { k:"kids", t:"select", l:"Children", o:["Children are welcome","Adults only"], fl:"Children" },
@@ -2536,7 +2538,7 @@ var OCC = [
     title:function(a){ return a.type || "Get-together"; },
     draft:function(a){
       var s = "Let us get together! You are invited to our " + (a.type ? a.type.toLowerCase() : "get-together") + ".";
-      if(a.food) s += " Food: " + a.food.toLowerCase() + ".";
+      if(a.food) s += " " + (a.food === "Everyone brings a dish" ? "Please bring a dish to share." : a.food + " will be served.");
       if(a.kids) s += " " + a.kids + ".";
       return s + " It will be lovely to see you.";
     } },
@@ -2563,7 +2565,7 @@ var PLACE = [
 ];
 var CONTACT = [
   { k:"phone", t:"text", l:"Phone number for questions (optional)", ph:"Only add if you are happy to show it", max:20, im:"tel" },
-  { k:"wa", t:"select", l:"RSVP by WhatsApp", o:["Show an RSVP on WhatsApp line","Do not show"] }
+  { k:"wa", t:"select", l:"RSVP by WhatsApp", o:["Show a WhatsApp RSVP button","Do not show"] }
 ];
 
 /* ---------- helpers ---------- */
@@ -2571,11 +2573,17 @@ function $(s, r){ return (r || document).querySelector(s); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function arr(x){ return Array.isArray(x) ? x : []; }
 function list(x){ x = arr(x); if(x.length < 2) return x.join(""); return x.slice(0, -1).join(", ") + " and " + x[x.length - 1]; }
+/* Lower-case a choice for use inside a sentence, but keep names such as Christmas and Easter (1.0.3). */
+var KEEP = { christmas:1, easter:1, sunday:1, bible:1 };
+function soft(s){ return String(s || "").split(" ").map(function(w){ return /[A-Z]/.test(w.slice(1)) || KEEP[w.toLowerCase()] ? w : w.toLowerCase(); }).join(" "); }
+var SESS_TEXT = { "Ceremony only":"There will be a ceremony.", "Ceremony and reception":"There will be a ceremony followed by a reception.", "Reception only":"There will be a reception." };
+/* Phone number as people write it, for the WhatsApp text (91 + 10 digits shows as +91 90000 00000). */
+function niceWa(wn){ return /^91\d{10}$/.test(wn) ? "+91 " + wn.slice(2, 7) + " " + wn.slice(7) : "+" + wn; }
 function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 2400); }
 function occ(a){ for(var i = 0; i < OCC.length; i++) if(OCC[i].id === (a || S.a).occ) return OCC[i]; return null; }
 function optsOf(q, a){ return typeof q.o === "function" ? q.o(a) : q.o; }
 function clean(s, n){ return String(s || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 100); }
-function slug(s){ return (String(s || "event").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"); }
+function slug(s){ return (String(s || "event").toLowerCase().replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify({ a:S.a, step:S.step, saved:S.saved, editId:S.editId, fly:S.fly })); return true; }catch(e){ return false; } }
 function load(){
   try{
@@ -2589,7 +2597,7 @@ function load(){
     }
   }catch(e){}
 }
-function defaults(a){ if(!a.tpl) a.tpl = "classic"; if(!a.color) a.color = "indigo"; if(a.credit === undefined) a.credit = true; if(!a.wa) a.wa = "Show an RSVP on WhatsApp line"; }
+function defaults(a){ if(!a.tpl) a.tpl = "classic"; if(!a.color) a.color = "indigo"; if(a.credit === undefined) a.credit = true; if(!a.wa || a.wa === "Show an RSVP on WhatsApp line") a.wa = "Show a WhatsApp RSVP button"; }
 
 /* dates and times */
 function pdate(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
@@ -2610,7 +2618,7 @@ function isMap(u){ return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co)$/i.test(new URL
 /* ---------- page model ---------- */
 function model(a){
   var O = occ(a), tm = timeText(a.start), te = timeText(a.end);
-  var m = { occ:O ? (a.type || O.name) : "", title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60), date:dateText(a.date),
+  var m = { occ:O && O.id !== "other" ? (a.type || O.name) : "", title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60), date:dateText(a.date),
     time:tm ? (te ? tm + " to " + te + (a.end < a.start ? " (next day)" : "") : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
     sched:[], facts:[], groups:[], contacts:[], p1:a.p1 || "", p2:a.p2 || "", credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
   var mu = normUrl(a.map); if(mu && isMap(mu)) m.map = mu;
@@ -2619,17 +2627,24 @@ function model(a){
     var x = /^(\d{1,2}([:.]\d{2})?\s*(am|pm|AM|PM)?)\s*[-:]?\s+(.+)$/.exec(l);
     m.sched.push(x ? [x[1], x[4]] : ["", l]);
   });
+  /* Hide the small line above the title when the title already says it (E-06). */
+  if(m.occ && m.title.toLowerCase().indexOf(m.occ.toLowerCase()) >= 0) m.occ = "";
   if(O) O.qs.forEach(function(q){
     var v = a[q.k];
     if(q.t === "multi"){ if(arr(v).length) m.groups.push([q.sec, v.join(", ")]); }
-    else if(clean(v)) m.facts.push([q.fl, clean(v, 90)]);
+    else if(clean(v)){
+      var cv = clean(v, 90);
+      /* Leave out "No food" and rows that only repeat the title (E-09). */
+      if(cv === "No food" || m.title.toLowerCase().indexOf(cv.toLowerCase()) >= 0) return;
+      m.facts.push([q.fl, cv]);
+    }
   });
   var ph = clean(a.phone, 20).replace(/[^0-9+ ()-]/g, ""), digits = ph.replace(/[^0-9]/g, "");
   if(digits.length >= 7){
     m.contacts.push({ l:"Call", v:ph, h:"tel:" + digits });
     if(a.wa !== "Do not show"){
       var wn = digits.length === 10 ? "91" + digits : digits;
-      m.contacts.push({ l:"RSVP", v:"Reply on WhatsApp (" + ph + ")", h:"https://wa.me/" + wn + "?text=" + encodeURIComponent("Hello, I will be attending " + m.title + ".") });
+      m.contacts.push({ l:"RSVP", v:"Reply on WhatsApp (" + ph + ")", h:"https://wa.me/" + wn + "?text=" + encodeURIComponent("Hello, I will be attending " + m.title + "."), n:niceWa(wn) });
     }
   }
   return m;
@@ -2658,7 +2673,7 @@ function icsOf(a){
 function bpHtml(m, live, a){
   var h = '<div class="bp ev t-' + m.tpl + '" style="--bc:' + m.th[0] + ';--bs:' + m.th[1] + '">';
   h += m.p1 ? '<div class="cover"><img alt="" src="' + esc(m.p1) + '"></div>' : '<div class="band"></div>';
-  h += '<div class="id"><p class="occ">' + esc(m.occ) + '</p><h3 class="nm">' + esc(m.title) + '</h3>';
+  h += '<div class="id">' + (m.occ ? '<p class="occ">' + esc(m.occ) + '</p>' : '') + '<h3 class="nm">' + esc(m.title) + '</h3>';
   if(m.host) h += '<p class="ct">Hosted by ' + esc(m.host) + '</p>';
   h += '</div><div class="bd">';
   if(m.date || m.time) h += '<div class="when">' + (m.date ? '<b>' + esc(m.date) + '</b>' : "") + (m.time ? '<span>' + esc(m.time) + '</span>' : "") + '</div>';
@@ -2699,7 +2714,7 @@ function textOf(a){
   var rows = m.facts.concat(m.groups); if(rows.length) t.push("");
   rows.forEach(function(f){ t.push(f[0] + ": " + f[1]); });
   if(m.contacts.length) t.push("");
-  m.contacts.forEach(function(c){ t.push(c.l + ": " + (c.l === "RSVP" ? c.h : c.v)); });
+  m.contacts.forEach(function(c){ t.push(c.l === "RSVP" ? "RSVP on WhatsApp: " + c.n : c.l + ": " + c.v); });
   return t.join("\n");
 }
 
@@ -3008,7 +3023,7 @@ function flyerSvg(a, size, prev){
     } else if(phone){
       out.push(tx(ax, footTop + fp + 48 * u, "Call " + phone, 44 * u, 800, bc, an));
     }
-    if(creditH) out.push(tx(w / 2, h - 22 * u, "Made free with SK Free Toolkit", 26 * u, 600, "#5e5a73", "middle"));
+    if(creditH) out.push(tx(w / 2, h - 22 * u, "Made with SK Free Toolkit", 26 * u, 600, "#5e5a73", "middle"));
   }
 
   /* body items */
