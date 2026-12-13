@@ -103,7 +103,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
   <label>Subject or activity<input id="subject" type="text" maxlength="100" required autocomplete="off"></label>
   <label>Teacher or room (optional)<input id="who" type="text" maxlength="100" autocomplete="off"></label>
   <label class="check"><input id="brk" type="checkbox">Break or lunch</label>
-  <button type="submit" id="submit">Add entry</button>
+  <button type="submit" id="submit">Add period</button>
   <button type="button" id="remove" class="plain" hidden>Delete this period</button>
   <button type="button" id="cancel" class="plain" hidden>Cancel</button>
 </form>
@@ -390,7 +390,7 @@ form button.plain{background:var(--sunken);color:var(--ink);border-color:var(--l
   function setMode(entry){
     editing = entry;
     document.getElementById("formTitle").textContent = entry ? "Change period" : "Add a period";
-    document.getElementById("submit").textContent = entry ? "Save changes" : "Add entry";
+    document.getElementById("submit").textContent = entry ? "Save changes" : "Add period";
     document.getElementById("remove").hidden = !entry;
     document.getElementById("cancel").hidden = !entry;
     endIn.required = !entry || !!endOf(entry);
