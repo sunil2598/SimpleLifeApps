@@ -115,6 +115,15 @@
   input[type=file]::file-selector-button{font:inherit;font-weight:800;font-size:.95rem;min-height:2.8rem;padding:0 16px;margin-right:10px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);cursor:pointer}
   input.bad{border-color:var(--bad)!important}
   .ferr{margin:0;color:var(--bad);font-weight:700;font-size:.9rem}
+  /* 1.1.0: text in the preview can be changed in place */
+  .bp.live [data-pe]{cursor:text;border-radius:8px;padding:4px 6px;margin-left:-6px;margin-right:-6px;outline:1.5px dashed #b9b5cc;outline:1.5px dashed color-mix(in srgb,var(--bc) 55%,transparent);outline-offset:0;-webkit-user-select:text;user-select:text}
+  .bp.live [data-pe]:hover{background:var(--bs)}
+  .bp.live [data-pe]:focus{outline:2px solid var(--bc);background:var(--bs)}
+  .bp.live [data-pe]:empty::before{content:attr(data-ph);color:#8a8699;font-weight:500}
+  .bp.live .ab[data-pe]{min-height:3.2em}
+  .bp.live dd[data-pe]{min-height:1.6em}
+  .bp.live [data-pe].bad{outline:2px solid #c62f3d}
+  .bp .ferr{color:#c62f3d;width:100%}
 </style>
 <style id="bpcss">
   /* the bio page itself (fixed light colours so the saved picture matches) */
@@ -346,13 +355,13 @@ function normUrl(s){
   return "";
 }
 function model(a){
-  var P = purpose(a), m = { name:clean(a.name, 50) || "Your name", tag:clean(a.tag, 80) || (P ? clean(P.tag(a), 80) : ""), city:clean(a.city, 40), photo:a.photo || "", about:String(a.about || "").slice(0, 700).trim(), facts:[], groups:[], contacts:[], credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
+  var P = purpose(a), m = { raw:clean(a.name, 50), ownTag:!!clean(a.tag, 80), name:clean(a.name, 50) || "Your name", tag:clean(a.tag, 80) || (P ? clean(P.tag(a), 80) : ""), city:clean(a.city, 40), photo:a.photo || "", about:String(a.about || "").slice(0, 700).trim(), facts:[], groups:[], contacts:[], credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
   if(P){
     if(a.type && P.tfl && (P.thide || []).indexOf(a.type) < 0) m.facts.push([P.tfl, a.type]);
     P.qs.forEach(function(q){
       var v = a[q.k];
       if(q.t === "multi"){ if(arr(v).length) m.groups.push({ t:q.sec, c:v.slice() }); }
-      else if(clean(v)){ var fv = q.fv ? q.fv(clean(v, 90)) : clean(v, 90); if(fv) m.facts.push([q.fl, fv]); }
+      else if(clean(v)){ var fv = q.fv ? q.fv(clean(v, 90)) : clean(v, 90); if(fv) m.facts.push([q.fl, fv, q.t === "text" ? q.k : "", q.max || 60]); }
     });
   }
   if(arr(a.langs).length) m.groups.push({ t:"Languages", c:a.langs.slice() });
@@ -360,29 +369,45 @@ function model(a){
   var digits = ph.replace(/[^0-9]/g, "");
   if(digits.length >= 7){
     var intl = /^\s*\+/.test(ph) ? "+" + digits : digits.length === 10 ? "+91" + digits : (digits.length === 12 && digits.indexOf("91") === 0) ? "+" + digits : digits;
-    m.contacts.push({ l:"Call", v:ph, h:"tel:" + intl });
-    if(a.wa !== "Do not show"){ var wn = digits.length === 10 ? "91" + digits : digits; m.contacts.push({ l:"WhatsApp", v:ph, h:"https://wa.me/" + wn }); }
+    m.contacts.push({ l:"Call", v:ph, h:"tel:" + intl, k:"phone" });
+    if(a.wa !== "Do not show"){ var wn = digits.length === 10 ? "91" + digits : digits; m.contacts.push({ l:"WhatsApp", v:ph, h:"https://wa.me/" + wn, mirror:"phone" }); }
   }
   var em = clean(a.email, 60);
-  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) m.contacts.push({ l:"Email", v:em, h:"mailto:" + em });
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) m.contacts.push({ l:"Email", v:em, h:"mailto:" + em, k:"email" });
   var lk = normUrl(a.link);
-  if(lk) m.contacts.push({ l:"Website", v:lk.replace(/^https?:\/\//, "").replace(/\/$/, ""), h:lk });
+  if(lk) m.contacts.push({ l:"Website", v:lk.replace(/^https?:\/\//, "").replace(/\/$/, ""), h:lk, k:"link" });
   return m;
 }
+/* 1.1.0: in the preview (live), the text a person typed or the app drafted is editable in place.
+   Each editable piece names its answer (data-pe), so edits go straight back into the answers.
+   Edits are read as plain text only and always written back escaped, so markup can never run. */
+var CE = (function(){ var d = document.createElement("div"); try{ d.contentEditable = "plaintext-only"; }catch(e){} return d.contentEditable === "plaintext-only" ? "plaintext-only" : "true"; })();
+var PE = { name:["Your name", 50, "Your name"], tag:["Headline", 80, "A one-line headline"], city:["Town or city", 40, "Town or city"], about:["About me", 700, "A few lines about you"], phone:["Phone number", 20, ""], email:["Email", 60, ""], link:["Website or social link", 80, ""] };
+function peEl(tag, cls, k, text, label, max, ph){
+  return '<' + tag + (cls ? ' class="' + cls + '"' : "") + ' id="pe_' + k + '" data-pe="' + k + '" data-max="' + max + '" contenteditable="' + CE + '" role="textbox" tabindex="0" spellcheck="true"' +
+    (k === "about" ? ' aria-multiline="true"' : "") + ' aria-label="' + esc(label + " (you can type here)") + '"' + (ph ? ' data-ph="' + esc(ph) + '" aria-placeholder="' + esc(ph) + '"' : "") + '>' + esc(text) + '</' + tag + '>';
+}
 function bpHtml(m, live){
-  var h = '<div class="bp t-' + m.tpl + '" style="--bc:' + m.th[0] + ';--bs:' + m.th[1] + '"><div class="band"></div><div class="id">';
+  var h = '<div class="bp t-' + m.tpl + (live ? " live" : "") + '" style="--bc:' + m.th[0] + ';--bs:' + m.th[1] + '"><div class="band"></div><div class="id">';
   h += '<div class="ph">' + (m.photo ? '<img alt="" src="' + esc(m.photo) + '">' : esc(inits(m.name))) + '</div>';
-  h += '<h3 class="nm">' + esc(m.name) + '</h3>';
-  if(m.tag) h += '<p class="tg">' + esc(m.tag) + '</p>';
-  if(m.city) h += '<p class="ct">' + esc(m.city) + '</p>';
+  if(live){
+    h += peEl("h3", "nm", "name", m.raw, PE.name[0], PE.name[1], PE.name[2]);
+    h += peEl("p", "tg", "tag", m.tag, PE.tag[0], PE.tag[1], PE.tag[2]).replace(' data-pe="tag"', ' data-pe="tag"' + (m.ownTag ? "" : ' data-sugg="1"'));
+    h += peEl("p", "ct", "city", m.city, PE.city[0], PE.city[1], PE.city[2]);
+  } else {
+    h += '<h3 class="nm">' + esc(m.name) + '</h3>';
+    if(m.tag) h += '<p class="tg">' + esc(m.tag) + '</p>';
+    if(m.city) h += '<p class="ct">' + esc(m.city) + '</p>';
+  }
   h += '</div><div class="bd">';
-  if(m.about) h += '<div><h4>About me</h4><p class="ab">' + esc(m.about) + '</p></div>';
-  if(m.facts.length){ h += '<dl>'; m.facts.forEach(function(f){ h += '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }); h += '</dl>'; }
+  if(live) h += '<div><h4>About me</h4>' + peEl("p", "ab", "about", m.about, PE.about[0], PE.about[1], PE.about[2]) + '</div>';
+  else if(m.about) h += '<div><h4>About me</h4><p class="ab">' + esc(m.about) + '</p></div>';
+  if(m.facts.length){ h += '<dl>'; m.facts.forEach(function(f){ h += '<div><dt>' + esc(f[0]) + '</dt>' + (live && f[2] ? peEl("dd", "", f[2], f[1], f[0], f[3], "") : '<dd>' + esc(f[1]) + '</dd>') + '</div>'; }); h += '</dl>'; }
   if(m.groups.length){ h += '<dl>'; m.groups.forEach(function(g){ h += '<div><dt>' + esc(g.t) + '</dt><dd>' + esc(g.c.join(", ")) + '</dd></div>'; }); h += '</dl>'; }
   if(m.contacts.length){
     h += '<div><h4>Get in touch</h4><dl>';
     m.contacts.forEach(function(c){
-      h += '<div><dt>' + esc(c.l) + '</dt><dd>' + (live ? esc(c.v) : '<a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a>') + '</dd></div>';
+      h += '<div><dt>' + esc(c.l) + '</dt>' + (live ? (c.k ? peEl("dd", "", c.k, c.v, PE[c.k][0], PE[c.k][1], "") : '<dd' + (c.mirror ? ' data-mirror="' + c.mirror + '"' : "") + '>' + esc(c.v) + '</dd>') : '<dd><a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a></dd>') + '</div>';
     });
     h += '</dl></div>';
   }
@@ -582,7 +607,7 @@ function wizardHtml(){
 }
 function previewHtml(){
   var m = model(S.a);
-  return '<section class="card"><h2>Your page - preview</h2><p class="note">Nothing is saved yet. Check how it looks. If you want to change something, go back, edit, and preview again as many times as you like.</p></section>' +
+  return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any text on the page, such as your name or About me, to change it. Your changes go back into your answers. To change choices from a list, use Back to edit. The page is added to My pages when you tap Approve and save.</p></section>' +
     bpHtml(m, true) +
     '<section class="card"><div class="two"><button type="button" class="btn soft" data-act="edit">Back to edit</button><button type="button" class="btn primary" data-act="approve">Approve and save</button></div></section>';
 }
@@ -620,7 +645,7 @@ function render(){
   main.innerHTML = h;
   var nav = $("#nav");
   nav.innerHTML = '<button type="button" data-nav="create"' + (screen !== "mine" ? ' aria-current="page"' : "") + '>Create</button><button type="button" data-nav="mine"' + (screen === "mine" ? ' aria-current="page"' : "") + '>My pages' + (S.saved.length ? " (" + S.saved.length + ")" : "") + '</button>';
-  $("#hSub").textContent = screen === "preview" ? "Check your page before saving." : screen === "done" ? "Your page is ready." : screen === "mine" ? "Pages you have approved." : "Answer a few questions and get a one-page bio.";
+  $("#hSub").textContent = screen === "preview" ? "Check your page and change any text before saving." : screen === "done" ? "Your page is ready." : screen === "mine" ? "Pages you have approved." : "Answer a few questions and get a one-page bio.";
 }
 
 /* ---------- actions ---------- */
@@ -675,7 +700,14 @@ document.addEventListener("click", function(e){
     S.step++; save(); render(); window.scrollTo(0, 0);
   }
   else if(act === "edit"){ screen = "wizard"; S.step = 3; render(); window.scrollTo(0, 0); }
-  else if(act === "approve"){ approve(); }
+  else if(act === "approve"){
+    if(screen === "preview"){
+      var ae = document.activeElement; if(ae && ae.dataset && ae.dataset.pe) peCommit(ae);
+      var pm = validate(2);
+      if(pm){ validate.f = String(validate.f).replace(/^f_/, "pe_"); if(document.getElementById(validate.f)) showErr(pm); else toast(pm); return; }
+    }
+    approve();
+  }
   else if(act === "nophoto"){ delete a.photo; save(); render(); }
   else if(act === "redraft"){ a.aboutEdited = false; render(); toast("Fresh draft written"); }
   else if(act === "dlhtml"){ var r = curRec(); if(r){ download(new Blob([docHtml(r.a)], { type:"text/html" }), slug(r.a.name) + "-bio.html"); toast("Downloading the web page"); } }
@@ -708,6 +740,91 @@ function onField(e){
   save();
 }
 document.addEventListener("input", function(e){ if(e.target.matches && e.target.matches("input[type=text],textarea")) onField(e); });
+
+/* ---------- editing the preview in place (1.1.0) ---------- */
+function peOf(n){ while(n && n.nodeType !== 1) n = n.parentNode; return n && n.closest ? n.closest("[data-pe]") : null; }
+/* Read what the person sees as plain text: text, line breaks and new lines only. Tags are never kept. */
+function peRead(el){
+  var out = "";
+  (function walk(n){
+    for(var c = n.firstChild; c; c = c.nextSibling){
+      if(c.nodeType === 3) out += c.nodeValue;
+      else if(c.nodeType === 1){
+        var t = c.nodeName;
+        if(t === "BR"){ out += "\n"; continue; }
+        if(t === "SCRIPT" || t === "STYLE") continue;
+        var blk = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|TR)$/.test(t);
+        if(blk && out && out.slice(-1) !== "\n") out += "\n";
+        walk(c);
+        if(blk && out && out.slice(-1) !== "\n") out += "\n";
+      }
+    }
+  })(el);
+  return out.replace(/ /g, " ");
+}
+function peValue(el){
+  var k = el.dataset.pe, raw = peRead(el);
+  if(k === "about") return raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n+$/, "");
+  return clean(raw, 1000);
+}
+function peCaretEnd(el){ try{ var r = document.createRange(); r.selectNodeContents(el); r.collapse(false); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){} }
+function peCommit(el){
+  var k = el.dataset.pe, max = +el.dataset.max || 60, v = peValue(el), a = S.a;
+  /* the suggested headline is shown, not chosen: it only becomes the person's own once they change it */
+  if(k === "tag" && el.dataset.sugg === "1") v = "";
+  if(v.length > max){ v = v.slice(0, max); el.textContent = v; peCaretEnd(el); toast("Up to " + max + " characters here"); }
+  a[k] = v;
+  if(k === "about") a.aboutEdited = true;
+  if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); var fe = document.getElementById(el.id + "_err"); if(fe) fe.remove(); }
+  save(); peSync(el);
+}
+/* Keep the rest of the preview in step (initials, suggested headline, WhatsApp number) without redrawing the field being typed in. */
+function peSync(active){
+  var bp = $(".bp.live"); if(!bp) return;
+  var m = model(S.a), ph = $(".ph", bp);
+  if(ph && !m.photo) ph.textContent = inits(m.name);
+  var tg = $("#pe_tag", bp); if(tg && tg !== active && !clean(S.a.tag)){ tg.textContent = m.tag; tg.setAttribute("data-sugg", "1"); }
+  var mphone = clean(S.a.phone, 20).replace(/[^0-9+ ()-]/g, "");
+  [].forEach.call(bp.querySelectorAll('[data-mirror="phone"]'), function(d){ d.textContent = mphone; });
+}
+function inPreview(el){ return el && screen === "preview"; }
+document.addEventListener("input", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.removeAttribute("data-sugg"); peCommit(el); } });
+document.addEventListener("beforeinput", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  var t = e.inputType || "";
+  if(/^format/.test(t)) e.preventDefault(); /* no bold, italic or links: plain text only */
+  else if(el.dataset.pe !== "about" && (t === "insertParagraph" || t === "insertLineBreak")) e.preventDefault();
+});
+document.addEventListener("keydown", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  if(e.key === "Enter" && el.dataset.pe !== "about"){ e.preventDefault(); return; }
+  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); } el.blur(); }
+});
+document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; } });
+document.addEventListener("focusout", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  peCommit(el);
+  var k = el.dataset.pe, v = String(S.a[k] || "");
+  if(k === "tag" && !clean(v)){ v = model(S.a).tag; el.setAttribute("data-sugg", "1"); } /* an empty headline shows the suggested one, as on the saved page */
+  if(peRead(el) !== v || el.children.length) el.textContent = v;
+});
+document.addEventListener("paste", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  e.preventDefault();
+  var cd = e.clipboardData || window.clipboardData, t = cd ? String(cd.getData("text/plain") || cd.getData("text") || "") : "";
+  if(el.dataset.pe !== "about") t = t.replace(/\s+/g, " ");
+  var done = false;
+  try{ done = document.queryCommandSupported && document.queryCommandSupported("insertText") && document.execCommand("insertText", false, t); }catch(x){ done = false; }
+  if(!done){
+    var sel = window.getSelection && window.getSelection(), node = document.createTextNode(t);
+    if(sel && sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer)){
+      var r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(node); r.setStartAfter(node); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+    } else el.appendChild(node);
+  }
+  peCommit(el);
+});
+document.addEventListener("dragover", function(e){ if(inPreview(peOf(e.target))) e.preventDefault(); });
+document.addEventListener("drop", function(e){ if(inPreview(peOf(e.target))) e.preventDefault(); });
 document.addEventListener("change", function(e){
   if(e.target.id === "photo"){ pickPhoto(e.target.files && e.target.files[0]); return; }
   if(e.target.matches && e.target.matches("select,input[type=radio],input[type=checkbox]")) onField(e);
