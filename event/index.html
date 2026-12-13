@@ -118,6 +118,16 @@
   .chk input{width:1.2rem;height:1.2rem;accent-color:var(--accent);margin:0}
   .fprev{max-width:26rem;margin:0 auto}
   .fprev svg{width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+  /* 1.1.0: words on the preview that can be typed over */
+  .bp.live [data-pe]{cursor:text;border-radius:8px;padding:4px 6px;margin-left:-6px;margin-right:-6px;outline:1.5px dashed #b9b5cc;outline:1.5px dashed color-mix(in srgb,var(--bc) 55%,transparent);outline-offset:0;-webkit-user-select:text;user-select:text}
+  .bp.live span[data-pe]{display:inline-block;margin:2px 0;min-width:2ch}
+  .bp.live [data-pe]:hover{background:var(--bs)}
+  .bp.live [data-pe]:focus{outline:2px solid var(--bc);background:var(--bs)}
+  .bp.live .when [data-pe]:hover,.bp.live .when [data-pe]:focus{background:#fff}
+  .bp.live [data-pe]:empty::before{content:attr(data-ph);color:#8a8699;font-weight:500}
+  .bp.live .ab[data-pe]{min-height:3.2em}
+  .bp.live dd[data-pe],.bp.live dt[data-pe]{min-height:1.6em}
+  .bp.live [data-pe].bad{outline:2px solid #c62f3d}
 </style>
 <style id="bpcss">
   /* the bio page itself (fixed light colours so the saved picture matches) */
@@ -2616,35 +2626,50 @@ function normUrl(s){
 function isMap(u){ return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co)$/i.test(new URL(u).hostname); }
 
 /* ---------- page model ---------- */
-function model(a){
-  var O = occ(a), tm = timeText(a.start), te = timeText(a.end);
-  var m = { occ:O && O.id !== "other" ? (a.type || O.name) : "", title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60), date:dateText(a.date),
-    time:tm ? (te ? tm + " to " + te + (a.end < a.start ? " (next day)" : "") : tm) : "", venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
-    sched:[], facts:[], groups:[], contacts:[], p1:a.p1 || "", p2:a.p2 || "", credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
+/* One line of the programme box: [time, words], or null for a blank line. */
+function schedRow(l){
+  l = clean(l, 90); if(!l) return null;
+  var x = /^(\d{1,2}([:.]\d{2})?\s*(am|pm|AM|PM)?)\s*[-:]?\s+(.+)$/.exec(l);
+  return x ? [x[1], x[4]] : ["", l];
+}
+/* 1.1.0: a.lbl holds the person's own wording for labels and headings, a.vov their own wording for list choices and for
+   lines the app writes itself (the date and time lines, the map, RSVP and calendar words). Both are plain text and only
+   change how the page reads; the form, the calendar file and the RSVP link keep the real answers. */
+function model(a, live){
+  var O = occ(a), tm = timeText(a.start), te = timeText(a.end), L = a.lbl && typeof a.lbl === "object" ? a.lbl : {}, VO = a.vov && typeof a.vov === "object" ? a.vov : {};
+  function lab(r, d){ return clean(L[r], 30) || d; }
+  function has(k){ return Object.prototype.hasOwnProperty.call(VO, k) && typeof VO[k] === "string"; }
+  function ov(k, d, n){ return has(k) && clean(VO[k], n) ? clean(VO[k], n) : d; }
+  function row(r, d, v, p, max){ return { r:r, d:d, l:lab(r, d), v:v, p:p, max:max }; }
+  var dt0 = dateText(a.date), tm0 = tm ? (te ? tm + " to " + te + (a.end < a.start ? " (next day)" : "") : tm) : "";
+  var m = { occ:O && O.id !== "other" ? (a.type || O.name) : "", ownTitle:!!clean(a.title, 70), title:clean(a.title, 70) || (O ? clean(O.title(a), 70) : "") || "Your event", host:clean(a.host, 60),
+    dateDef:dt0, date:ov("date", dt0, 60), timeDef:tm0, time:tm0 ? ov("time", tm0, 60) : (has("time") ? clean(VO.time, 60) : ""),
+    venue:clean(a.venue, 70), addr:clean(a.addr, 120), map:"", msg:String(a.msg || "").slice(0, 700).trim(),
+    sched:[], facts:[], groups:[], contacts:[], p1:a.p1 || "", p2:a.p2 || "", credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic",
+    hostBy:lab("hostby", "Hosted by"), hWhere:lab("h_where", "Where"), hProg:lab("h_prog", "Programme"), hContact:lab("h_contact", "Get in touch"),
+    lVenue:lab("venue", "Venue"), lAddr:lab("addr", "Address"), lMap:lab("map", "Map"), lCal:lab("c_cal", "Calendar"),
+    mapTxt:ov("maptxt", "Open in Google Maps", 60), calTxt:ov("caltxt", "Add to my calendar", 60) };
   var mu = normUrl(a.map); if(mu && isMap(mu)) m.map = mu;
-  String(a.sched || "").split("\n").forEach(function(l){
-    l = clean(l, 90); if(!l) return;
-    var x = /^(\d{1,2}([:.]\d{2})?\s*(am|pm|AM|PM)?)\s*[-:]?\s+(.+)$/.exec(l);
-    m.sched.push(x ? [x[1], x[4]] : ["", l]);
-  });
+  String(a.sched || "").split("\n").forEach(function(l, i){ var r = schedRow(l); if(r) m.sched.push([r[0], r[1], i]); });
   /* Hide the small line above the title when the title already says it (E-06). */
   if(m.occ && m.title.toLowerCase().indexOf(m.occ.toLowerCase()) >= 0) m.occ = "";
+  m.occDef = m.occ; m.occOwn = has("occ"); if(m.occOwn) m.occ = clean(VO.occ, 60);
   if(O) O.qs.forEach(function(q){
     var v = a[q.k];
-    if(q.t === "multi"){ if(arr(v).length) m.groups.push([q.sec, v.join(", ")]); }
-    else if(clean(v)){
-      var cv = clean(v, 90);
-      /* Leave out "No food" and rows that only repeat the title (E-09). */
-      if(cv === "No food" || m.title.toLowerCase().indexOf(cv.toLowerCase()) >= 0) return;
-      m.facts.push([q.fl, cv]);
-    }
+    if(q.t === "multi"){ if(arr(v).length){ var gv = has(q.k) ? clean(VO[q.k], 200) : v.join(", "); if(gv || live) m.groups.push(row("g_" + q.k, q.sec, gv, "vov." + q.k, 200)); } return; }
+    if(!clean(v)) return;
+    var cv = clean(v, 90);
+    /* Leave out "No food" and rows that only repeat the title (E-09). */
+    if(cv === "No food" || m.title.toLowerCase().indexOf(cv.toLowerCase()) >= 0) return;
+    if(q.t === "text") m.facts.push(row("f_" + q.k, q.fl, cv, q.k, q.max || 60));
+    else { var sv = has(q.k) ? clean(VO[q.k], 90) : cv; if(sv || live) m.facts.push(row("f_" + q.k, q.fl, sv, "vov." + q.k, 90)); }
   });
   var ph = clean(a.phone, 20).replace(/[^0-9+ ()-]/g, ""), digits = ph.replace(/[^0-9]/g, "");
   if(digits.length >= 7){
-    m.contacts.push({ l:"Call", v:ph, h:"tel:" + digits });
+    m.contacts.push({ t:"call", r:"c_call", d:"Call", l:lab("c_call", "Call"), v:ph, h:"tel:" + digits });
     if(a.wa !== "Do not show"){
-      var wn = digits.length === 10 ? "91" + digits : digits;
-      m.contacts.push({ l:"RSVP", v:"Reply on WhatsApp (" + ph + ")", h:"https://wa.me/" + wn + "?text=" + encodeURIComponent("Hello, I will be attending " + m.title + "."), n:niceWa(wn) });
+      var wn = digits.length === 10 ? "91" + digits : digits, rd = "Reply on WhatsApp (" + ph + ")";
+      m.contacts.push({ t:"rsvp", r:"c_rsvp", d:"RSVP", l:lab("c_rsvp", "RSVP"), v:ov("rsvp", rd, 90), dv:rd, own:has("rsvp") && !!clean(VO.rsvp, 90), h:"https://wa.me/" + wn + "?text=" + encodeURIComponent("Hello, I will be attending " + m.title + "."), n:niceWa(wn) });
     }
   }
   return m;
@@ -2670,30 +2695,64 @@ function icsOf(a){
   L.push("END:VEVENT", "END:VCALENDAR");
   return L.join("\r\n");
 }
+/* 1.1.0: in the preview (live), every word on the page can be typed over in place. Each piece names where its
+   words are kept (data-pe), so edits go straight back into the answers. Edits are read as plain text only and
+   always written back escaped, so markup can never run. Photos, colour, layout and the credit line stay fixed. */
+var CE = (function(){ var d = document.createElement("div"); try{ d.contentEditable = "plaintext-only"; }catch(e){} return d.contentEditable === "plaintext-only" ? "plaintext-only" : "true"; })();
+function peEl(tag, cls, k, text, label, max, ph, def){
+  return '<' + tag + (cls ? ' class="' + cls + '"' : "") + ' id="pe_' + k.replace(/\./g, "-") + '" data-pe="' + k + '" data-max="' + max + '"' + (def ? ' data-def="' + esc(def) + '"' : "") + ' contenteditable="' + CE + '" role="textbox" tabindex="0" spellcheck="true"' +
+    (k === "msg" ? ' aria-multiline="true"' : "") + ' aria-label="' + esc(label + " (you can type here)") + '"' + (ph ? ' data-ph="' + esc(ph) + '" aria-placeholder="' + esc(ph) + '"' : "") + '>' + esc(text) + '</' + tag + '>';
+}
 function bpHtml(m, live, a){
-  var h = '<div class="bp ev t-' + m.tpl + '" style="--bc:' + m.th[0] + ';--bs:' + m.th[1] + '">';
+  var h = '<div class="bp ev t-' + m.tpl + (live ? " live" : "") + '" style="--bc:' + m.th[0] + ';--bs:' + m.th[1] + '">';
+  var lh = function(k, t, d){ return live ? peEl("h4", "", "lbl." + k, t, "Heading", 30, "", d) : '<h4>' + esc(t) + '</h4>'; };
+  var dt = function(k, t, d){ return live ? peEl("dt", "", "lbl." + k, t, "Label " + d, 30, "", d) : '<dt>' + esc(t) + '</dt>'; };
   h += m.p1 ? '<div class="cover"><img alt="" src="' + esc(m.p1) + '"></div>' : '<div class="band"></div>';
-  h += '<div class="id">' + (m.occ ? '<p class="occ">' + esc(m.occ) + '</p>' : '') + '<h3 class="nm">' + esc(m.title) + '</h3>';
-  if(m.host) h += '<p class="ct">Hosted by ' + esc(m.host) + '</p>';
+  h += '<div class="id">';
+  if(live){
+    if(m.occ || m.occDef || m.occOwn) h += peEl("p", "occ", "vov.occ", m.occ, "Line above the title", 60, "Left off the page");
+    h += peEl("h3", "nm", "title", m.title, "Event title", 70, "Event title").replace(' data-pe="title"', ' data-pe="title"' + (m.ownTitle ? "" : ' data-sugg="1"'));
+    h += '<p class="ct">' + peEl("span", "", "lbl.hostby", m.hostBy, "Words before the host", 30, "", "Hosted by") + ' ' + peEl("span", "", "host", m.host, "Hosted by", 60, "Name or family") + '</p>';
+  } else {
+    h += (m.occ ? '<p class="occ">' + esc(m.occ) + '</p>' : '') + '<h3 class="nm">' + esc(m.title) + '</h3>';
+    if(m.host) h += '<p class="ct">' + esc(m.hostBy) + ' ' + esc(m.host) + '</p>';
+  }
   h += '</div><div class="bd">';
-  if(m.date || m.time) h += '<div class="when">' + (m.date ? '<b>' + esc(m.date) + '</b>' : "") + (m.time ? '<span>' + esc(m.time) + '</span>' : "") + '</div>';
-  if(m.msg) h += '<p class="ab">' + esc(m.msg) + '</p>';
-  if(m.venue || m.addr || m.map){
-    h += '<div><h4>Where</h4><dl>';
-    if(m.venue) h += '<div><dt>Venue</dt><dd>' + esc(m.venue) + '</dd></div>';
-    if(m.addr) h += '<div><dt>Address</dt><dd>' + esc(m.addr) + '</dd></div>';
-    if(m.map) h += '<div><dt>Map</dt><dd>' + (live ? 'Google Maps link added' : '<a href="' + esc(m.map) + '" rel="noopener">Open in Google Maps</a>') + '</dd></div>';
+  if(live){
+    if(m.dateDef || m.timeDef || m.date || m.time){
+      h += '<div class="when">' + peEl("b", "", "vov.date", m.date, "Date as shown on the page", 60, "", m.dateDef);
+      if(m.timeDef || m.time) h += peEl("span", "", "vov.time", m.time, "Time as shown on the page", 60, "", m.timeDef);
+      h += '</div>';
+    }
+    h += peEl("p", "ab", "msg", m.msg, "Invitation message", 700, "A few words for your guests");
+  } else {
+    if(m.date || m.time) h += '<div class="when">' + (m.date ? '<b>' + esc(m.date) + '</b>' : "") + (m.time ? '<span>' + esc(m.time) + '</span>' : "") + '</div>';
+    if(m.msg) h += '<p class="ab">' + esc(m.msg) + '</p>';
+  }
+  if(live || m.venue || m.addr || m.map){
+    h += '<div>' + lh("h_where", m.hWhere, "Where") + '<dl>';
+    if(live || m.venue) h += '<div>' + dt("venue", m.lVenue, "Venue") + (live ? peEl("dd", "", "venue", m.venue, "Venue name", 70, "Venue name") : '<dd>' + esc(m.venue) + '</dd>') + '</div>';
+    if(live || m.addr) h += '<div>' + dt("addr", m.lAddr, "Address") + (live ? peEl("dd", "", "addr", m.addr, "Address", 120, "Street, area, town") : '<dd>' + esc(m.addr) + '</dd>') + '</div>';
+    if(m.map) h += '<div>' + dt("map", m.lMap, "Map") + (live ? peEl("dd", "", "vov.maptxt", m.mapTxt, "Words for the map link", 60, "", "Open in Google Maps") : '<dd><a href="' + esc(m.map) + '" rel="noopener">' + esc(m.mapTxt) + '</a></dd>') + '</div>';
     h += '</dl></div>';
   }
-  if(m.sched.length){ h += '<div><h4>Programme</h4><dl>'; m.sched.forEach(function(r){ h += '<div><dt>' + esc(r[0] || "") + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }); h += '</dl></div>'; }
+  if(m.sched.length){
+    h += '<div>' + lh("h_prog", m.hProg, "Programme") + '<dl>';
+    m.sched.forEach(function(r){
+      h += '<div>' + (live ? peEl("dt", "", "sched." + r[2] + ".t", r[0], "Programme time", 12, "Time") + peEl("dd", "", "sched." + r[2] + ".d", r[1], "Programme item", 76, "Left off the page") : '<dt>' + esc(r[0] || "") + '</dt><dd>' + esc(r[1]) + '</dd>') + '</div>';
+    });
+    h += '</dl></div>';
+  }
   var rows = m.facts.concat(m.groups);
-  if(rows.length){ h += '<dl>'; rows.forEach(function(f){ h += '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }); h += '</dl>'; }
+  if(rows.length){ h += '<dl>'; rows.forEach(function(f){ h += '<div>' + dt(f.r, f.l, f.d) + (live ? peEl("dd", "", f.p, f.v, f.l, f.max, "Left off the page") : '<dd>' + esc(f.v) + '</dd>') + '</div>'; }); h += '</dl>'; }
   if(m.p2) h += '<img class="p2" alt="" src="' + esc(m.p2) + '">';
-  var cal = a && !live && a.date ? "data:text/calendar;charset=utf-8," + encodeURIComponent(icsOf(a)) : "";
-  if(m.contacts.length || cal){
-    h += '<div><h4>Get in touch</h4><dl>';
-    m.contacts.forEach(function(c){ h += '<div><dt>' + esc(c.l) + '</dt><dd>' + (live ? esc(c.v) : '<a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a>') + '</dd></div>'; });
-    if(cal) h += '<div><dt>Calendar</dt><dd><a href="' + cal + '" download="event.ics">Add to my calendar</a></dd></div>';
+  var cal = a && !live && a.date ? "data:text/calendar;charset=utf-8," + encodeURIComponent(icsOf(a)) : "", calRow = live ? !!(a && a.date) : !!cal;
+  if(m.contacts.length || calRow){
+    h += '<div>' + lh("h_contact", m.hContact, "Get in touch") + '<dl>';
+    m.contacts.forEach(function(c){
+      h += '<div>' + dt(c.r, c.l, c.d) + (live ? (c.t === "call" ? peEl("dd", "", "phone", c.v, "Phone number", 20, "") : peEl("dd", "", "vov.rsvp", c.v, "Words for the RSVP link", 90, "", c.dv)) : '<dd><a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a></dd>') + '</div>';
+    });
+    if(calRow) h += '<div>' + dt("c_cal", m.lCal, "Calendar") + (live ? peEl("dd", "", "vov.caltxt", m.calTxt, "Words for the calendar link", 60, "", "Add to my calendar") : '<dd><a href="' + cal + '" download="event.ics">' + esc(m.calTxt) + '</a></dd>') + '</div>';
     h += '</dl></div>';
   }
   if(m.credit) h += '<p class="cr">Made with SK Free Toolkit</p>';
@@ -2705,19 +2764,18 @@ function docHtml(a){
 }
 function textOf(a){
   var m = model(a), t = [m.title];
-  if(m.host) t.push("Hosted by " + m.host);
-  if(m.date) t.push("", m.date + (m.time ? ", " + m.time : ""));
+  if(m.host) t.push(m.hostBy + " " + m.host);
+  if(m.date || m.time) t.push("", [m.date, m.time].filter(Boolean).join(", "));
   if(m.msg) t.push("", m.msg);
-  if(m.venue || m.addr) t.push("", "Venue: " + [m.venue, m.addr].filter(Boolean).join(", "));
-  if(m.map) t.push("Map: " + m.map);
-  if(m.sched.length){ t.push("", "Programme:"); m.sched.forEach(function(r){ t.push((r[0] ? r[0] + " " : "") + r[1]); }); }
+  if(m.venue || m.addr) t.push("", m.lVenue + ": " + [m.venue, m.addr].filter(Boolean).join(", "));
+  if(m.map) t.push(m.lMap + ": " + m.map);
+  if(m.sched.length){ t.push("", m.hProg + ":"); m.sched.forEach(function(r){ t.push((r[0] ? r[0] + " " : "") + r[1]); }); }
   var rows = m.facts.concat(m.groups); if(rows.length) t.push("");
-  rows.forEach(function(f){ t.push(f[0] + ": " + f[1]); });
+  rows.forEach(function(f){ t.push(f.l + ": " + f.v); });
   if(m.contacts.length) t.push("");
-  m.contacts.forEach(function(c){ t.push(c.l === "RSVP" ? "RSVP on WhatsApp: " + c.n : c.l + ": " + c.v); });
+  m.contacts.forEach(function(c){ t.push(c.t === "rsvp" ? (c.own ? c.l + ": " + c.v : (c.l === "RSVP" ? "RSVP on WhatsApp" : c.l) + ": " + c.n) : c.l + ": " + c.v); });
   return t.join("\n");
 }
-
 /* ---------- picture (canvas) ---------- */
 function wrap(ctx, text, maxW){
   var words = String(text).split(" "), lines = [], cur = "";
@@ -2744,7 +2802,7 @@ function layout(ctx, draw, m, im1, im2){
   }
   if(m.occ) text(m.occ.toUpperCase(), "800 24px " + F, bc, 34, 4);
   text(m.title, "800 60px " + F, "#1d1b26", 70, 4);
-  if(m.host) text("Hosted by " + m.host, "500 28px " + F, "#6b6780", 40, 0);
+  if(m.host) text(m.hostBy + " " + m.host, "500 28px " + F, "#6b6780", 40, 0);
   y += 26;
   if(m.date || m.time){
     var bh = (m.date ? 56 : 0) + (m.time ? 48 : 0) + 30;
@@ -2769,12 +2827,12 @@ function layout(ctx, draw, m, im1, im2){
     y += 22;
   }
   if(m.venue || m.addr || m.map){
-    head("Where");
-    var w = []; if(m.venue) w.push(["Venue", m.venue]); if(m.addr) w.push(["Address", m.addr]); if(m.map) w.push(["Map", m.map.replace(/^https?:\/\//, "")]);
+    head(m.hWhere);
+    var w = []; if(m.venue) w.push([m.lVenue, m.venue]); if(m.addr) w.push([m.lAddr, m.addr]); if(m.map) w.push([m.lMap, m.map.replace(/^https?:\/\//, "")]);
     rows(w);
   }
-  if(m.sched.length){ head("Programme"); rows(m.sched.map(function(r){ return [r[0], r[1]]; })); }
-  var fr = m.facts.concat(m.groups); if(fr.length) rows(fr);
+  if(m.sched.length){ head(m.hProg); rows(m.sched.map(function(r){ return [r[0], r[1]]; })); }
+  var fr = m.facts.concat(m.groups).map(function(f){ return [f.l, f.v]; }); if(fr.length) rows(fr);
   if(im2){
     var ih = Math.min(560, im2.height * (maxW / im2.width)), iw = im2.width * (ih / im2.height);
     if(iw > maxW){ iw = maxW; ih = im2.height * (maxW / im2.width); }
@@ -2782,8 +2840,8 @@ function layout(ctx, draw, m, im1, im2){
     y += ih + 28;
   }
   if(m.contacts.length){
-    head("Get in touch");
-    rows(m.contacts.map(function(c){ return [c.l, c.l === "RSVP" ? "Reply on WhatsApp" : c.v]; }));
+    head(m.hContact);
+    rows(m.contacts.map(function(c){ return [c.l, c.t === "rsvp" ? (c.own ? c.v : "Reply on WhatsApp") : c.v]; }));
   }
   if(m.credit){ text("Made with SK Free Toolkit", "500 22px " + F, "#8a8699", 32, 0, W / 2, "center"); }
   return y + 48;
@@ -2910,8 +2968,8 @@ function wizardHtml(){
   return h;
 }
 function previewHtml(){
-  return '<section class="card"><h2>Your page - preview</h2><p class="note">Nothing is saved yet. Check how it looks. If you want to change something, go back, edit, and preview again as many times as you like.</p></section>' +
-    bpHtml(model(S.a), true, S.a) +
+  return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any words on the page to change them, labels and headings included. Clear a row to leave it off the page. Photos, colour and layout stay in Back to edit, and the calendar file keeps the date and times you picked. Nothing is saved until you tap Approve and save.</p></section>' +
+    bpHtml(model(S.a, true), true, S.a) +
     '<section class="card"><div class="two"><button type="button" class="btn soft" data-act="edit">Back to edit</button><button type="button" class="btn primary" data-act="approve">Approve and save</button></div></section>';
 }
 function doneHtml(){
@@ -2944,7 +3002,7 @@ function render(){
   if(screen === "wizard") h = wizardHtml(); else if(screen === "preview") h = previewHtml(); else if(screen === "done") h = doneHtml(); else if(screen === "flyer") h = flyerHtml(); else h = mineHtml();
   $("#main").innerHTML = h;
   $("#nav").innerHTML = '<button type="button" data-nav="create"' + (screen !== "mine" ? ' aria-current="page"' : "") + '>Create</button><button type="button" data-nav="mine"' + (screen === "mine" ? ' aria-current="page"' : "") + '>My events' + (S.saved.length ? " (" + S.saved.length + ")" : "") + '</button>';
-  $("#hSub").textContent = screen === "preview" ? "Check your page before saving." : screen === "flyer" ? "A flyer made from your event page." : screen === "done" ? "Your page is ready." : screen === "mine" ? "Event pages you have approved." : "Answer a few questions and get a one-page invitation.";
+  $("#hSub").textContent = screen === "preview" ? "Check your page and change any text before saving." : screen === "flyer" ? "A flyer made from your event page." : screen === "done" ? "Your page is ready." : screen === "mine" ? "Event pages you have approved." : "Answer a few questions and get a one-page invitation.";
 }
 
 /* ---------- flyer (SVG, then picture) ---------- */
@@ -2971,7 +3029,7 @@ function tlines(lines, x, y, px, wt, fill, an, k){
   return o;
 }
 function qrPayload(m, mode){
-  var rs = null; m.contacts.forEach(function(c){ if(c.l === "RSVP") rs = c.h; });
+  var rs = null; m.contacts.forEach(function(c){ if(c.t === "rsvp") rs = c.h; });
   var mp = m.map ? { p:m.map, cap:"Scan for directions" } : null, rp = rs ? { p:rs, cap:"Scan to RSVP on WhatsApp" } : null;
   if(mode === "none") return null;
   if(mode === "map") return mp;
@@ -3004,8 +3062,8 @@ function flyerSvg(a, size, prev){
   var top = headH + 12 * u;
 
   /* footer: QR, call line, credit */
-  var qp = qrPayload(m, o.qr), qi = null, qrx = null, phone = "";
-  m.contacts.forEach(function(c){ if(c.l === "Call") phone = c.v; });
+  var qp = qrPayload(m, o.qr), qi = null, qrx = null, phone = "", callL = "Call";
+  m.contacts.forEach(function(c){ if(c.t === "call"){ phone = c.v; callL = c.l; } });
   if(qp){ try{ qi = qrSize(qp.p, (size === "square" ? 190 : 290) * u); }catch(e){ qp = null; qi = null; } }
   var fp = (size === "square" ? 26 : 34) * u, creditH = m.credit ? 54 * u : 0;
   var rowH = qi ? qi.size : (phone ? 70 * u : 0);
@@ -3019,9 +3077,9 @@ function flyerSvg(a, size, prev){
       var tx0 = pad + qi.size + 44 * u, tw = w - pad - tx0, capL = fwrap(qp.cap, 40 * u, 800, tw, 3), ty = footTop + fp, lines = capL.length * 40 * u * 1.25 + (phone ? 52 * u : 0);
       var yy = ty + (qi.size - lines) / 2;
       out.push(tlines(capL, tx0, yy, 40 * u, 800, bc, "start", 1.25));
-      if(phone) out.push(tx(tx0, yy + capL.length * 40 * u * 1.25 + 40 * u, "Call " + phone, 36 * u, 700, ink, "start"));
+      if(phone) out.push(tx(tx0, yy + capL.length * 40 * u * 1.25 + 40 * u, callL + " " + phone, 36 * u, 700, ink, "start"));
     } else if(phone){
-      out.push(tx(ax, footTop + fp + 48 * u, "Call " + phone, 44 * u, 800, bc, an));
+      out.push(tx(ax, footTop + fp + 48 * u, callL + " " + phone, 44 * u, 800, bc, an));
     }
     if(creditH) out.push(tx(w / 2, h - 22 * u, "Made with SK Free Toolkit", 26 * u, 600, "#5e5a73", "middle"));
   }
@@ -3034,11 +3092,11 @@ function flyerSvg(a, size, prev){
     var tl = fwrap(m.title, tpx, 800, maxW, 3);
     it.push({ h:tl.length * tpx * 1.14, g:g, f:function(y){ return tlines(tl, ax, y, tpx, 800, ink, an, 1.14); } });
     if(hx && m.host){
-      var hl = fwrap("Hosted by " + m.host, 38 * u, 600, maxW, 2);
+      var hl = fwrap(m.hostBy + " " + m.host, 38 * u, 600, maxW, 2);
       it.push({ h:hl.length * 38 * u * 1.3, g:g, f:function(y){ return tlines(hl, ax, y, 38 * u, 600, soft, an, 1.3); } });
     }
     var dpx = fw(m.date, 46 * u, 800) > maxW - 60 * u ? 38 * u : 46 * u, bh = 60 * u + dpx * 1.25 + (m.time ? 40 * u * 1.4 : 0);
-    it.push({ h:bh, g:g, f:function(y){
+    if(m.date || m.time) it.push({ h:bh, g:g, f:function(y){
       var cx = banner ? pad + 30 * u : w / 2, s = '<rect x="' + r1(pad) + '" y="' + r1(y) + '" width="' + r1(maxW) + '" height="' + r1(bh) + '" rx="' + r1(26 * u) + '" fill="' + bs + '"/>';
       s += tx(cx, y + 30 * u + dpx * 0.95, m.date, dpx, 800, bc, an);
       if(m.time) s += tx(cx, y + 30 * u + dpx * 1.25 + 40 * u * 1.05, m.time, 40 * u, 700, ink, an);
@@ -3062,7 +3120,7 @@ function flyerSvg(a, size, prev){
   if(o.prog && m.sched.length){
     var rows = m.sched.slice(0, 6), rh = 34 * u * 1.55, ph = 30 * u * 1.7 + rows.length * rh;
     var pi = { h:ph, g:g, f:function(y){
-      var s = tx(ax, y + 26 * u, "PROGRAMME", 28 * u, 800, bc, an, ' letter-spacing="' + r1(4 * u) + '"'), cw = 210 * u;
+      var s = tx(ax, y + 26 * u, m.hProg.toUpperCase(), 28 * u, 800, bc, an, ' letter-spacing="' + r1(4 * u) + '"'), cw = 210 * u;
       rows.forEach(function(r, i){
         var by = y + 30 * u * 1.7 + i * rh + rh / 2 + 34 * u * 0.34;
         if(r[0]){ s += tx(pad, by, r[0], 34 * u, 800, bc, "start"); s += tx(pad + cw, by, ftrunc(r[1], 34 * u, 500, maxW - cw), 34 * u, 500, ink, "start"); }
@@ -3133,7 +3191,13 @@ function validate(st){
   }
   return "";
 }
-function keepCommon(){ var keep = {}; ["host","phone","wa","tpl","color","credit","p1","p2"].forEach(function(k){ if(S.a[k] !== undefined) keep[k] = S.a[k]; }); return keep; }
+function keepCommon(){
+  var keep = {}; ["host","phone","wa","tpl","color","credit","p1","p2"].forEach(function(k){ if(S.a[k] !== undefined) keep[k] = S.a[k]; });
+  /* 1.1.0: own wording for labels that every event has stays; wording tied to this event's answers does not */
+  if(S.a.lbl && typeof S.a.lbl === "object"){ keep.lbl = {}; Object.keys(S.a.lbl).forEach(function(k){ if(!/^[fg]_/.test(k)) keep.lbl[k] = S.a.lbl[k]; }); }
+  if(S.a.vov && typeof S.a.vov === "object"){ keep.vov = {}; ["rsvp","caltxt"].forEach(function(k){ if(typeof S.a.vov[k] === "string") keep.vov[k] = S.a.vov[k]; }); }
+  return keep;
+}
 
 document.addEventListener("click", function(e){
   var n = e.target.closest("[data-nav]");
@@ -3143,7 +3207,7 @@ document.addEventListener("click", function(e){
   if(act === "chip"){
     var k = b.dataset.k, v = b.dataset.v, cur = arr(a[k]), i = cur.indexOf(v);
     if(i >= 0) cur.splice(i, 1); else cur.push(v);
-    a[k] = cur; save(); b.setAttribute("aria-pressed", i < 0 ? "true" : "false");
+    a[k] = cur; if(a.vov) delete a.vov[k]; save(); b.setAttribute("aria-pressed", i < 0 ? "true" : "false");
   } else if(act === "color"){ a.color = b.dataset.v; save(); render(); }
   else if(act === "goto"){
     var t = +b.dataset.n;
@@ -3157,7 +3221,14 @@ document.addEventListener("click", function(e){
     S.step++; save(); render(); window.scrollTo(0, 0);
   }
   else if(act === "edit"){ screen = "wizard"; S.step = LAST; render(); window.scrollTo(0, 0); }
-  else if(act === "approve"){ approve(); }
+  else if(act === "approve"){
+    if(screen === "preview"){
+      var ae = document.activeElement; if(ae && ae.dataset && ae.dataset.pe) peCommit(ae);
+      var pm = validate(1);
+      if(pm){ var ag = document.getElementById("pe_age"); if(ag){ ag.classList.add("bad"); ag.setAttribute("aria-invalid", "true"); ag.focus(); } toast(pm); return; }
+    }
+    approve();
+  }
   else if(act === "nophoto"){ delete a[b.dataset.k]; save(); render(); }
   else if(act === "redraft"){ a.msgEdited = false; render(); toast("Fresh draft written"); }
   else if(act === "dlhtml"){ var r = curRec(); if(r){ download(new Blob([docHtml(r.a)], { type:"text/html" }), slug(model(r.a).title) + ".html"); toast("Downloading the web page"); } }
@@ -3190,6 +3261,7 @@ function onField(e){
   else if(el.type === "radio"){ if(el.checked) a[k] = el.value; }
   else a[k] = el.value;
   if(k === "msg") a.msgEdited = true;
+  if(a.vov && typeof a.vov === "object"){ delete a.vov[k]; ({ date:["date"], start:["time"], end:["time"], phone:["rsvp"], type:["occ"], map:["maptxt"] }[k] || []).forEach(function(x){ delete a.vov[x]; }); }
   if(e.type === "change" && k === "occ"){ var keep = keepCommon(); S.a = keep; S.a.occ = el.value; save(); render(); return; }
   if(e.type === "change" && k === "type"){ save(); render(); return; }
   save();
@@ -3200,6 +3272,106 @@ document.addEventListener("change", function(e){
   if(e.target.dataset && e.target.dataset.photo){ pickPhoto(e.target.files && e.target.files[0], e.target.dataset.photo); return; }
   if(e.target.matches && e.target.matches("select,input[type=radio],input[type=checkbox],input[type=date],input[type=time]")) onField(e);
 });
+
+/* ---------- editing the preview in place (1.1.0) ---------- */
+function peOf(n){ while(n && n.nodeType !== 1) n = n.parentNode; return n && n.closest ? n.closest("[data-pe]") : null; }
+/* Read what the person sees as plain text: text, line breaks and new lines only. Tags are never kept. */
+function peRead(el){
+  var out = "";
+  (function walk(n){
+    for(var c = n.firstChild; c; c = c.nextSibling){
+      if(c.nodeType === 3) out += c.nodeValue;
+      else if(c.nodeType === 1){
+        var t = c.nodeName;
+        if(t === "BR"){ out += "\n"; continue; }
+        if(t === "SCRIPT" || t === "STYLE") continue;
+        var blk = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|TR)$/.test(t);
+        if(blk && out && out.slice(-1) !== "\n") out += "\n";
+        walk(c);
+        if(blk && out && out.slice(-1) !== "\n") out += "\n";
+      }
+    }
+  })(el);
+  return out.replace(/ /g, " ");
+}
+function peValue(el){
+  var raw = peRead(el);
+  if(el.dataset.pe === "msg") return raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n+$/, "");
+  return clean(raw, 1000);
+}
+function peCaretEnd(el){ try{ var r = document.createRange(); r.selectNodeContents(el); r.collapse(false); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){} }
+function peGet(k){
+  var p = k.split("."), a = S.a;
+  if(p[0] === "sched"){ var r = schedRow(String(a.sched || "").split("\n")[+p[1]]); return r ? r[p[2] === "t" ? 0 : 1] : ""; }
+  if(p.length === 1) return a[k];
+  return a[p[0]] && typeof a[p[0]] === "object" ? a[p[0]][p[1]] : undefined;
+}
+function peCommit(el){
+  var k = el.dataset.pe, max = +el.dataset.max || 60, v = peValue(el), a = S.a, def = el.getAttribute("data-def");
+  /* the suggested title is shown, not chosen: it only becomes the person's own once they change it */
+  if(k === "title" && el.dataset.sugg === "1") v = "";
+  if(v.length > max){ v = v.slice(0, max); el.textContent = v; peCaretEnd(el); toast("Up to " + max + " characters here"); }
+  var p = k.split(".");
+  if(p[0] === "sched"){
+    /* a programme line is kept as one line of the Programme schedule box, so the form shows the change too */
+    var ls = String(a.sched || "").split("\n"), i = +p[1], r = schedRow(ls[i]) || ["", ""];
+    r[p[2] === "t" ? 0 : 1] = v;
+    ls[i] = clean((r[0] ? r[0] + " " : "") + r[1], 90); a.sched = ls.join("\n");
+  } else if(p.length === 2 && (p[0] === "lbl" || p[0] === "vov")){
+    if(!a[p[0]] || typeof a[p[0]] !== "object") a[p[0]] = {};
+    if(def !== null && (!v || v === def)) delete a[p[0]][p[1]]; else a[p[0]][p[1]] = v;
+  } else a[k] = v;
+  if(k === "msg") a.msgEdited = true;
+  if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); }
+  save(); peSync(el);
+}
+/* Keep the rest of the preview in step (suggested title, RSVP words) without redrawing the field being typed in. */
+function peSync(active){
+  var bp = $(".bp.live"); if(!bp) return;
+  var m = model(S.a, true), ti = $("#pe_title", bp);
+  if(ti && ti !== active && !clean(S.a.title)){ ti.textContent = m.title; ti.setAttribute("data-sugg", "1"); }
+  var rs = $("#pe_vov-rsvp", bp), rc = null; m.contacts.forEach(function(c){ if(c.t === "rsvp") rc = c; });
+  if(rs && rc){ rs.setAttribute("data-def", rc.dv); if(rs !== active && !rc.own) rs.textContent = rc.dv; }
+}
+function inPreview(el){ return el && screen === "preview"; }
+document.addEventListener("input", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.removeAttribute("data-sugg"); peCommit(el); } });
+document.addEventListener("beforeinput", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  var t = e.inputType || "";
+  if(/^format/.test(t)) e.preventDefault(); /* no bold, italic or links: plain text only */
+  else if(el.dataset.pe !== "msg" && (t === "insertParagraph" || t === "insertLineBreak")) e.preventDefault();
+});
+document.addEventListener("keydown", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  if(e.key === "Enter" && el.dataset.pe !== "msg"){ e.preventDefault(); return; }
+  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); } el.blur(); }
+});
+document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; } });
+document.addEventListener("focusout", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  peCommit(el);
+  var k = el.dataset.pe, v = String(peGet(k) || ""), def = el.getAttribute("data-def");
+  if(!v && def !== null) v = def; /* an empty label or app line goes back to the app's wording */
+  if(k === "title" && !clean(v)){ v = model(S.a).title; el.setAttribute("data-sugg", "1"); } /* an empty title shows the suggested one, as on the saved page */
+  if(peRead(el) !== v || el.children.length) el.textContent = v;
+});
+document.addEventListener("paste", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  e.preventDefault();
+  var cd = e.clipboardData || window.clipboardData, t = cd ? String(cd.getData("text/plain") || cd.getData("text") || "") : "";
+  if(el.dataset.pe !== "msg") t = t.replace(/\s+/g, " ");
+  var done = false;
+  try{ done = document.queryCommandSupported && document.queryCommandSupported("insertText") && document.execCommand("insertText", false, t); }catch(x){ done = false; }
+  if(!done){
+    var sel = window.getSelection && window.getSelection(), node = document.createTextNode(t);
+    if(sel && sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer)){
+      var r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(node); r.setStartAfter(node); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+    } else el.appendChild(node);
+  }
+  peCommit(el);
+});
+document.addEventListener("dragover", function(e){ if(inPreview(peOf(e.target))) e.preventDefault(); });
+document.addEventListener("drop", function(e){ if(inPreview(peOf(e.target))) e.preventDefault(); });
 
 load(); defaults(S.a);
 render();
