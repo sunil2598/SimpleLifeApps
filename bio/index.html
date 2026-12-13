@@ -54,6 +54,7 @@
   .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card[hidden]{display:none}
   .card h2{margin:0}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .field{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -320,6 +321,14 @@ function soft(s){ return String(s || "").split(" ").map(function(w){ return /[A-
 function an(s){ s = String(s || ""); return (/^(NGO|[aeiou])/i.test(s) && !/^(uni|use|one)/i.test(s) ? "an " : "a ") + s; }
 function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 2200); }
 function purpose(a){ for(var i = 0; i < PURPOSES.length; i++) if(PURPOSES[i].id === (a || S.a).purpose) return PURPOSES[i]; return null; }
+/* 1.1.0: the About draft is written from the answers. A list row the person cleared on the preview is left out of it too. */
+function draftAbout(a){
+  var P = purpose(a); if(!P) return String(a.about || "");
+  var VO = a.vov && typeof a.vov === "object" ? a.vov : {}, b = {}, k;
+  for(k in a) if(Object.prototype.hasOwnProperty.call(a, k)) b[k] = a[k];
+  P.qs.forEach(function(q){ if(q.t !== "text" && typeof VO[q.k] === "string" && !clean(VO[q.k])) b[q.k] = q.t === "multi" ? [] : ""; });
+  return P.draft(b);
+}
 function optsOf(q, a){ return typeof q.o === "function" ? q.o(a) : q.o; }
 function clean(s, n){ return String(s || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 100); }
 function slug(s){ return (String(s || "bio").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "bio"); }
@@ -604,7 +613,7 @@ function wizardHtml(){
     COMMON.forEach(function(q){ h += fieldHtml(q, a); });
     h += '<p class="note">Only add contact details you are happy for everyone who sees this page to read. We never ask for age, address or ID numbers.</p>';
   } else {
-    if(!a.aboutEdited && P) a.about = P.draft(a);
+    if(!a.aboutEdited && P) a.about = draftAbout(a);
     if(!a.tag && P) { /* suggestion shown as hint only */ }
     h += '<h2>Look and feel</h2><div class="field"><label>Layout</label><div class="modes">';
     [["classic","Classic (centred)"],["banner","Banner (left)"]].forEach(function(t){ h += '<label class="opt"><input type="radio" name="tpl" data-f="tpl" value="' + t[0] + '"' + (a.tpl === t[0] ? " checked" : "") + '>' + t[1] + '</label>'; });
@@ -621,8 +630,10 @@ function wizardHtml(){
 }
 function previewHtml(){
   var m = model(S.a, true);
+  peAbBase = draftAbout(S.a); /* what the draft would say when the preview opened */
   return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any words on the page to change them, labels and lists included. Clear a row to leave it off the page. Theme colour, layout and photo stay in Back to edit. The page is added to My pages when you tap Approve and save.</p></section>' +
     bpHtml(m, true) +
+    '<section class="card" id="pe_abhint" hidden><p class="hint" role="status">Your details changed, but About me still has your own words.</p><button type="button" class="linkbtn left" data-act="peredraft">Write a fresh draft from my answers</button></section>' +
     '<section class="card"><div class="two"><button type="button" class="btn soft" data-act="edit">Back to edit</button><button type="button" class="btn primary" data-act="approve">Approve and save</button></div></section>';
 }
 function exportsHtml(){
@@ -730,6 +741,7 @@ document.addEventListener("click", function(e){
   }
   else if(act === "nophoto"){ delete a.photo; save(); render(); }
   else if(act === "redraft"){ a.aboutEdited = false; render(); toast("Fresh draft written"); }
+  else if(act === "peredraft"){ a.about = draftAbout(a); a.aboutEdited = false; peAbBase = a.about; save(); peSync(null); toast("Fresh draft written"); }
   else if(act === "dlhtml"){ var r = curRec(); if(r){ download(new Blob([docHtml(r.a)], { type:"text/html" }), slug(r.a.name) + "-bio.html"); toast("Downloading the web page"); } }
   else if(act === "dlpng"){ var r2 = curRec(); if(r2) makePng(r2.a, function(bl){ if(bl){ download(bl, slug(r2.a.name) + "-bio.png"); toast("Saving the picture"); } else toast("Could not make the picture"); }); }
   else if(act === "cptext"){ var r3 = curRec(); if(r3) copy(textOf(r3.a)); }
@@ -738,7 +750,7 @@ document.addEventListener("click", function(e){
     var rr = null; S.saved.forEach(function(x){ if(String(x.id) === b.dataset.id) rr = x; });
     if(!rr) return;
     if(act === "open"){ S.cur = rr.id; screen = "done"; }
-    else { S.a = JSON.parse(JSON.stringify(rr.a)); S.a.aboutEdited = true; S.editId = rr.id; S.step = 0; screen = "wizard"; save(); }
+    else { S.a = JSON.parse(JSON.stringify(rr.a)); S.a.aboutEdited = !!rr.a.aboutEdited || String(rr.a.about || "").trim() !== draftAbout(rr.a).trim(); S.editId = rr.id; S.step = 0; screen = "wizard"; save(); }
     render(); window.scrollTo(0, 0);
   }
   else if(act === "del"){
@@ -795,12 +807,12 @@ function peCommit(el){
   /* the suggested headline is shown, not chosen: it only becomes the person's own once they change it */
   if(k === "tag" && el.dataset.sugg === "1") v = "";
   if(v.length > max){ v = v.slice(0, max); el.textContent = v; peCaretEnd(el); toast("Up to " + max + " characters here"); }
-  var p = k.split(".");
+  var p = k.split("."), was = String(a.about || "").slice(0, 700).trim();
   if(p.length === 2 && (p[0] === "lbl" || p[0] === "vov")){
     if(!a[p[0]] || typeof a[p[0]] !== "object") a[p[0]] = {};
     if(p[0] === "lbl" && (!v || v === el.getAttribute("data-def"))) delete a.lbl[p[1]]; else a[p[0]][p[1]] = v;
   } else a[k] = v;
-  if(k === "about") a.aboutEdited = true;
+  if(k === "about" && v.trim() !== was) a.aboutEdited = true; /* only a real change makes About me the person's own words */
   if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); var fe = document.getElementById(el.id + "_err"); if(fe) fe.remove(); }
   save(); peSync(el);
 }
@@ -812,7 +824,17 @@ function peSync(active){
   var tg = $("#pe_tag", bp); if(tg && tg !== active && !clean(S.a.tag)){ tg.textContent = m.tag; tg.setAttribute("data-sugg", "1"); }
   var mphone = clean(S.a.phone, 20).replace(/[^0-9+ ()-]/g, "");
   [].forEach.call(bp.querySelectorAll('[data-mirror="phone"]'), function(d){ d.textContent = mphone; });
+  /* About me follows the facts while it is still the app's draft; once it is the person's own words, offer a fresh draft instead */
+  if(purpose(S.a)){
+    var ab = $("#pe_about", bp), nd = draftAbout(S.a), hint = $("#pe_abhint");
+    if(!S.a.aboutEdited){
+      if(nd !== S.a.about){ S.a.about = nd; save(); }
+      if(ab && ab !== active){ var shown = String(S.a.about || "").slice(0, 700).trim(); if(peRead(ab) !== shown || ab.children.length) ab.textContent = shown; }
+    }
+    if(hint) hint.hidden = !(S.a.aboutEdited && nd !== peAbBase);
+  }
 }
+var peAbBase = "";
 function inPreview(el){ return el && screen === "preview"; }
 document.addEventListener("input", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.removeAttribute("data-sugg"); peCommit(el); } });
 document.addEventListener("beforeinput", function(e){
@@ -824,9 +846,9 @@ document.addEventListener("beforeinput", function(e){
 document.addEventListener("keydown", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
   if(e.key === "Enter" && el.dataset.pe !== "about"){ e.preventDefault(); return; }
-  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); } el.blur(); }
+  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); if(el.dataset.pe === "about"){ S.a.aboutEdited = el.__origAE; save(); peSync(el); } } el.blur(); }
 });
-document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; } });
+document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; el.__origAE = !!S.a.aboutEdited; } });
 document.addEventListener("focusout", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
   peCommit(el);
