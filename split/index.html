@@ -226,7 +226,8 @@ function lines(res){
 function summaryText(res, title, dateKey){
   var d = S.draft, tx = [];
   tx.push((title || "Bill split")+" - "+dlong(dateKey));
-  tx.push("Total: "+moneyx(res.total)+((num(d.tax) > 0 || num(d.tip) > 0) ? " (with tax and tip)" : ""));
+  var ext=[num(d.tax) > 0 ? "tax" : "", num(d.tip) > 0 ? "tip" : ""].filter(Boolean).join(" and ");
+  tx.push("Total: "+moneyx(res.total)+(ext ? " (with "+ext+")" : ""));
   if(d.payer){
     tx.push(nameOf(d.payer)+" paid the bill.");
     res.rows.forEach(function(r){ if(r.pid !== d.payer && r.a > 0) tx.push(nameOf(r.pid)+" pays "+nameOf(d.payer)+" "+money(r.a)); });
