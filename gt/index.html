@@ -409,6 +409,8 @@ function load(){
   }catch(e){}
 }
 function portions(p){ return p.adults + p.kids * p.kidw / 100; }
+/* "1 adult", "10 adults and 2 kids"; kids left out when there are none (1.0.3). */
+function guests(p, sep){ var t = p.adults + (p.adults === 1 ? " adult" : " adults"); return p.kids > 0 ? t + (sep || ", ") + p.kids + (p.kids === 1 ? " kid" : " kids") : t; }
 function factor(p){ return portions(p) * (1 + p.buf / 100); }
 function copy(t){
   function fb(){ var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("Copied"); }catch(e){ toast("Could not copy"); } ta.remove(); }
@@ -486,7 +488,7 @@ function planHtml(){
   }
   var f = portions(p), ls = lines(p), bt = ls.filter(function(l){ return !p.have[l.key]; });
   var h = '<section class="card np"><h2>' + esc(planTitle(p)) + '</h2>' + planForm(p, false) + '</section>';
-  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '</p><p class="hint">' + p.adults + ' adults and ' + p.kids + ' kids' + (p.buf ? '. Shopping amounts include the ' + p.buf + '% extra' : ', no extra food') + '. ' + (p.date ? esc(dtxt(p.date)) + '.' : '') + '</p>' + (p.date ? (isPast(p.date) ? '<p class="err">This date has already passed. <button type="button" class="datelink" data-act="adddate">Change the date</button></p>' : '') : '<p class="err">No date yet. <button type="button" class="datelink" data-act="adddate">Add the date</button></p>');
+  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '</p><p class="hint">' + guests(p, ' and ') + (p.buf ? '. Shopping amounts include the ' + p.buf + '% extra' : ', no extra food') + '. ' + (p.date ? esc(dtxt(p.date)) + '.' : '') + '</p>' + (p.date ? (isPast(p.date) ? '<p class="err">This date has already passed. <button type="button" class="datelink" data-act="adddate">Change the date</button></p>' : '') : '<p class="err">No date yet. <button type="button" class="datelink" data-act="adddate">Add the date</button></p>');
   h += '<p><b>Menu:</b> ' + (p.dishes.length ? esc(p.dishes.map(function(d){ return d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order" : "bring") + ")"); }).join(", ")) : "nothing added yet") + '</p>';
   h += '<p><b>Shopping:</b> ' + bt.filter(function(l){ return p.bought[l.key]; }).length + ' of ' + bt.length + ' items bought</p>';
   var td = p.tasks.filter(function(t){ return t.done; }).length;
@@ -575,7 +577,7 @@ function savedHtml(){
   var h = '<section class="card"><h2>My get-togethers</h2>';
   if(!S.plans.length) h += '<p class="hint">Nothing saved yet.</p>';
   S.plans.forEach(function(p){
-    h += '<div class="saved"><div class="t">' + esc(planTitle(p)) + (p.id === S.cur ? " (open)" : "") + '</div><div class="m">' + esc(dtxt(p.date)) + ' &middot; ' + p.adults + ' adults, ' + p.kids + ' kids &middot; ' + p.dishes.length + ' dishes</div><div class="acts"><button type="button" class="linkbtn" data-act="open" data-id="' + p.id + '">Open</button><button type="button" class="linkbtn" data-act="reuse" data-id="' + p.id + '">Reuse</button><button type="button" class="linkbtn' + (armed === "p" + p.id ? " armed" : "") + '" data-act="pdel" data-id="' + p.id + '">' + (armed === "p" + p.id ? "Tap again to confirm" : "Delete") + '</button></div></div>';
+    h += '<div class="saved"><div class="t">' + esc(planTitle(p)) + (p.id === S.cur ? " (open)" : "") + '</div><div class="m">' + esc(dtxt(p.date)) + ' &middot; ' + guests(p) + ' &middot; ' + p.dishes.length + ' dishes</div><div class="acts"><button type="button" class="linkbtn" data-act="open" data-id="' + p.id + '">Open</button><button type="button" class="linkbtn" data-act="reuse" data-id="' + p.id + '">Reuse</button><button type="button" class="linkbtn' + (armed === "p" + p.id ? " armed" : "") + '" data-act="pdel" data-id="' + p.id + '">' + (armed === "p" + p.id ? "Tap again to confirm" : "Delete") + '</button></div></div>';
   });
   h += '</section><button type="button" class="btn primary" data-act="newplan">Start a new get-together</button>';
   h += '<p class="note">Everything stays on this phone. "Reuse" copies a plan with the ticks cleared, so you can change the date and number of guests.</p>';
@@ -600,7 +602,7 @@ function taskText(p){
   return t.join("\n");
 }
 function planText(p){
-  var t = [planTitle(p), dtxt(p.date), p.adults + " adults, " + p.kids + " kids (" + fnum(portions(p)) + " portions with " + p.buf + "% extra)", "", "Menu"];
+  var t = [planTitle(p), dtxt(p.date), guests(p) + " (" + fnum(portions(p)) + " portions with " + p.buf + "% extra)", "", "Menu"];
   p.dishes.forEach(function(d){ t.push("- " + d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order outside" : "someone brings") + ")")); });
   return t.join("\n") + "\n\n" + shopText(p) + "\n\n" + taskText(p);
 }
