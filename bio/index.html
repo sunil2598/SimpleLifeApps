@@ -179,12 +179,17 @@ var SKILLS = {
   "Sales / marketing":["Sales","Marketing","Social media","Content","Negotiation","Customer care","Design","Analytics"],
   "Other":["Communication","Planning","Management","Computers","Writing","Training","Customer service","Problem solving"]
 };
+/* Wording used when answers are put into the drafted About text (1.0.3). */
+var FIELD_TEXT = { "IT / Software":"IT and software", "Healthcare":"healthcare", "Government / public service":"government and public service", "Banking / finance":"banking and finance", "Engineering":"engineering", "Education":"education", "Hospitality":"hospitality", "Sales / marketing":"sales and marketing" };
+var STRENGTH_TEXT = { "Team player":"a team player", "Problem solving":"good at problem solving", "Leadership":"a good leader", "Clear communication":"a clear communicator", "Reliable":"reliable", "Quick learner":"a quick learner", "Detail-oriented":"detail-oriented", "Creative":"creative", "Patient":"patient", "Hard working":"hard-working" };
+var CHURCH_TEXT = { "Church member":"I am a member of {c}.", "Choir or worship team":"I serve in the choir and worship team at {c}.", "Youth":"I am part of the youth group at {c}.", "Sunday school teacher":"I teach Sunday school at {c}.", "Prayer group":"I am part of the prayer group at {c}.", "Pastor or elder":"I serve as a pastor or elder at {c}.", "Missions and outreach":"I serve in missions and outreach at {c}.", "Media and sound":"I serve in the media and sound team at {c}." };
+var LEVEL_TEXT = { "Primary":"primary school students", "Middle school":"middle school students", "High school":"high school students", "College":"college students", "Adults":"adults", "Competitive exams":"students preparing for competitive exams" };
 var STRENGTHS = ["Team player","Problem solving","Leadership","Clear communication","Reliable","Quick learner","Detail-oriented","Creative","Patient","Hard working"];
 
 /* Each purpose: types (first dropdown), then tailored questions.
    t: text | select | multi.  fl: label shown in the "quick facts" list.  sec: heading for a chip list. */
 var PURPOSES = [
-  { id:"pro", name:"Professional / career", typeLabel:"Your field", tfl:"Field",
+  { id:"pro", name:"Professional / career", typeLabel:"Your field", tfl:"Field", thide:["Other"],
     types:["IT / Software","Healthcare","Government / public service","Banking / finance","Engineering","Education","Hospitality","Sales / marketing","Other"],
     qs:[
       { k:"role", t:"text", l:"Your job title", ph:"For example: Senior Tester", fl:"Role", max:50 },
@@ -192,18 +197,20 @@ var PURPOSES = [
       { k:"exp", t:"select", l:"Experience", o:EXP, fl:"Experience" },
       { k:"skills", t:"multi", l:"Skills (tap to choose)", o:function(a){ return SKILLS[a.type] || SKILLS.Other; }, sec:"Skills" },
       { k:"str", t:"multi", l:"Strengths (tap to choose)", o:STRENGTHS, sec:"Strengths" },
-      { k:"look", t:"select", l:"What are you open to?", o:["New job opportunities","Freelance and consulting","Mentoring others","Networking","Happy where I am"], fl:"Open to" }
+      { k:"look", t:"select", l:"What are you open to?", o:["New job opportunities","Freelance and consulting","Mentoring others","Networking","Happy where I am"], fl:"Open to", fv:function(v){ return v === "Happy where I am" ? "" : v; } }
     ],
-    tag:function(a){ return a.role ? a.role + (a.type ? " | " + a.type : "") : (a.type || ""); },
+    tag:function(a){ var f = a.type && a.type !== "Other" ? a.type : ""; return a.role ? a.role + (f ? " | " + f : "") : f; },
     draft:function(a){
-      var s = "I work" + (a.type ? " in " + a.type : "") + (a.role ? " as " + a.role : "") + (a.org ? " at " + a.org : "") + ".";
+      var f = FIELD_TEXT[a.type] || "", s = "";
+      if(a.role) s = "I work as " + an(a.role) + (a.org ? " at " + a.org : "") + (f ? ", in " + f : "") + ".";
+      else if(f || a.org) s = "I work" + (f ? " in " + f : "") + (a.org ? " at " + a.org : "") + ".";
       if(a.exp === "Just starting") s += " I am just starting my career.";
       else if(a.exp) s += " I have " + a.exp.toLowerCase() + " of experience.";
-      if(arr(a.str).length) s += " My strengths are " + list(a.str) + ".";
-      if(arr(a.skills).length) s += " I work with " + list(a.skills) + ".";
-      return s;
+      if(arr(a.str).length) s += " I am " + list(arr(a.str).map(function(x){ return STRENGTH_TEXT[x] || soft(x); })) + ".";
+      if(arr(a.skills).length) s += " My skills include " + list(arr(a.skills).map(soft)) + ".";
+      return s.trim();
     } },
-  { id:"personal", name:"Personal / social", typeLabel:"Who is this page for?", tfl:"Page for",
+  { id:"personal", name:"Personal / social", typeLabel:"Who is this page for?", tfl:"",
     types:["Friends","Family","New people I meet","My hobby or interest"],
     qs:[
       { k:"vibe", t:"select", l:"How would your friends describe you?", o:["Cheerful","Calm","Adventurous","Funny","Thoughtful","Energetic"], fl:"Nature" },
@@ -213,7 +220,7 @@ var PURPOSES = [
     tag:function(a){ return a.vibe ? a.vibe + " by nature" : "Nice to meet you"; },
     draft:function(a){
       var s = "Hi, I am " + (a.name || "here") + (a.city ? " from " + a.city : "") + ".";
-      if(a.vibe) s += " I am a " + a.vibe.toLowerCase() + " person.";
+      if(a.vibe) s += " I am " + an(a.vibe.toLowerCase()) + " person.";
       if(arr(a.hob).length) s += " I enjoy " + list(a.hob).toLowerCase() + ".";
       if(a.fav) s += " One of my favourite things: " + a.fav + ".";
       return s;
@@ -225,18 +232,18 @@ var PURPOSES = [
       { k:"min", t:"multi", l:"Where do you serve? (tap to choose)", o:["Worship and choir","Sunday school","Youth","Prayer","Outreach","Hospitality","Media and sound","Bible study","Visiting the sick","Counselling","Children","Ushering"], sec:"Serving in" },
       { k:"since", t:"select", l:"How long have you served?", o:["Just started","Less than 1 year","1 to 5 years","5 to 10 years","More than 10 years"], fl:"Serving" },
       { k:"verse", t:"text", l:"A favourite verse (optional)", ph:"For example: Psalm 23:1", fl:"Verse", max:80 },
-      { k:"pray", t:"select", l:"Prayer requests", o:["Happy to be contacted for prayer","Please do not contact me for this"], fl:"Prayer" }
+      { k:"pray", t:"select", l:"Prayer requests", o:["Happy to be contacted for prayer","Please do not contact me for this"], fl:"Prayer", fv:function(v){ return v === "Happy to be contacted for prayer" ? "Happy to pray with you" : ""; } }
     ],
     tag:function(a){ return a.type ? a.type + (a.church ? " | " + a.church : "") : ""; },
     draft:function(a){
-      var s = "I am part of " + (a.church ? a.church : "my church") + (a.type ? " as " + a.type.toLowerCase() : "") + ".";
-      if(arr(a.min).length) s += " I serve in " + list(a.min).toLowerCase() + ".";
+      var ch = a.church ? a.church : "my church", s = CHURCH_TEXT[a.type] ? CHURCH_TEXT[a.type].replace("{c}", ch) : "I am part of " + ch + ".";
+      if(arr(a.min).length) s += (/^I serve/.test(s) ? " I also serve in " : " I serve in ") + list(arr(a.min).map(soft)) + ".";
       if(a.since === "Just started") s += " I have just started serving.";
       else if(a.since) s += " I have been serving for " + a.since.toLowerCase() + ".";
       if(a.verse) s += " A verse that guides me: " + a.verse + ".";
       return s;
     } },
-  { id:"teach", name:"Teaching and tutoring", typeLabel:"You are a", tfl:"I am a",
+  { id:"teach", name:"Teaching and tutoring", typeLabel:"You are a", tfl:"Role",
     types:["School teacher","College lecturer","Home tutor","Online tutor","Music or art teacher","Coach or trainer"],
     qs:[
       { k:"subj", t:"text", l:"Subjects you teach", ph:"For example: Maths, Science", fl:"Subjects", max:70 },
@@ -248,11 +255,12 @@ var PURPOSES = [
     ],
     tag:function(a){ return (a.type || "") + (a.subj ? " | " + a.subj : ""); },
     draft:function(a){
-      var s = "I am a " + (a.type ? a.type.toLowerCase() : "teacher") + (a.subj ? " for " + a.subj : "") + ".";
+      var sj = list(String(a.subj || "").split(/\s*[,\/]\s*/).filter(Boolean)), ty = a.type ? an(soft(a.type)) : "";
+      var s = sj ? "I teach " + sj + (ty ? " as " + ty : "") + "." : "I am " + (ty || "a teacher") + ".";
       if(a.exp === "Just starting") s += " I am just starting out.";
       else if(a.exp) s += " I have " + a.exp.toLowerCase() + " of experience.";
-      if(arr(a.lvl).length) s += " I teach " + list(a.lvl).toLowerCase() + " students.";
-      if(arr(a.sty).length) s += " My style is " + list(a.sty).toLowerCase() + ".";
+      if(arr(a.lvl).length) s += " I teach " + list(arr(a.lvl).map(function(x){ return LEVEL_TEXT[x] || soft(x) + " students"; })) + ".";
+      if(arr(a.sty).length) s += " My style is " + list(arr(a.sty).map(soft)) + ".";
       return s;
     } },
   { id:"ngo", name:"NGO and volunteering", typeLabel:"Your role", tfl:"Role",
@@ -266,7 +274,7 @@ var PURPOSES = [
     ],
     tag:function(a){ return (a.type || "") + (a.org ? " | " + a.org : ""); },
     draft:function(a){
-      var s = "I am " + (a.type ? "a " + a.type.toLowerCase() : "a volunteer") + (a.org ? " with " + a.org : "") + ".";
+      var s = a.type === "NGO staff" ? "I am on the staff of " + (a.org || "an NGO") + "." : "I am " + (a.type ? an(soft(a.type)) : "a volunteer") + (a.org ? " with " + a.org : "") + ".";
       if(arr(a.cause).length) s += " I care about " + list(a.cause).toLowerCase() + ".";
       if(a.yrs === "Just started") s += " I have just started.";
       else if(a.yrs) s += " I have been involved for " + a.yrs.toLowerCase() + ".";
@@ -293,8 +301,14 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&a
 function arr(x){ return Array.isArray(x) ? x : []; }
 function list(x){
   x = arr(x); if(x.length < 2) return x.join("");
-  return x.slice(0, -1).join(", ") + " and " + x[x.length - 1];
+  /* An item that has its own "and" (Worship and choir) gets a comma before the last "and", so the list stays readable. */
+  var inner = x.slice(0, -1).some(function(i){ return / and /.test(i); }), last = / and /.test(x[x.length - 1]);
+  return x.slice(0, -1).join(", ") + (inner ? ", and " : last ? ", " : " and ") + x[x.length - 1];
 }
+/* Lower-case a choice for use inside a sentence, but keep names (Sunday, Bible, Java) and short forms (NGO, SQL). */
+var KEEP = { sunday:1, bible:1, java:1, python:1, christmas:1, easter:1 };
+function soft(s){ return String(s || "").split(" ").map(function(w){ return /[A-Z]/.test(w.slice(1)) || KEEP[w.toLowerCase()] ? w : w.toLowerCase(); }).join(" "); }
+function an(s){ s = String(s || ""); return (/^(NGO|[aeiou])/i.test(s) && !/^(uni|use|one)/i.test(s) ? "an " : "a ") + s; }
 function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("show"); }, 2200); }
 function purpose(a){ for(var i = 0; i < PURPOSES.length; i++) if(PURPOSES[i].id === (a || S.a).purpose) return PURPOSES[i]; return null; }
 function optsOf(q, a){ return typeof q.o === "function" ? q.o(a) : q.o; }
@@ -334,11 +348,11 @@ function normUrl(s){
 function model(a){
   var P = purpose(a), m = { name:clean(a.name, 50) || "Your name", tag:clean(a.tag, 80) || (P ? clean(P.tag(a), 80) : ""), city:clean(a.city, 40), photo:a.photo || "", about:String(a.about || "").slice(0, 700).trim(), facts:[], groups:[], contacts:[], credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
   if(P){
-    if(a.type) m.facts.push([P.tfl, a.type]);
+    if(a.type && P.tfl && (P.thide || []).indexOf(a.type) < 0) m.facts.push([P.tfl, a.type]);
     P.qs.forEach(function(q){
       var v = a[q.k];
       if(q.t === "multi"){ if(arr(v).length) m.groups.push({ t:q.sec, c:v.slice() }); }
-      else if(clean(v)) m.facts.push([q.fl, clean(v, 90)]);
+      else if(clean(v)){ var fv = q.fv ? q.fv(clean(v, 90)) : clean(v, 90); if(fv) m.facts.push([q.fl, fv]); }
     });
   }
   if(arr(a.langs).length) m.groups.push({ t:"Languages", c:a.langs.slice() });
