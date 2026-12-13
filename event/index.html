@@ -54,6 +54,7 @@
   .homelink:focus-visible,.btn:focus-visible,input:focus-visible,.nav button:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   main{display:flex;flex-direction:column;gap:16px;margin-top:16px}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card[hidden]{display:none}
   .card h2{margin:0}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .field{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -2629,8 +2630,17 @@ function isMap(u){ return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co)$/i.test(new URL
 /* One line of the programme box: [time, words], or null for a blank line. */
 function schedRow(l){
   l = clean(l, 90); if(!l) return null;
+  if(/^\d{1,2}([:.]\d{2})?\s*(am|pm|AM|PM)?$/.test(l)) return [l, ""]; /* a time with no words yet */
   var x = /^(\d{1,2}([:.]\d{2})?\s*(am|pm|AM|PM)?)\s*[-:]?\s+(.+)$/.exec(l);
   return x ? [x[1], x[4]] : ["", l];
+}
+/* 1.1.0: the invitation draft is written from the answers. A list row the person cleared on the preview is left out of it too. */
+function draftMsg(a){
+  var O = occ(a); if(!O) return String(a.msg || "");
+  var VO = a.vov && typeof a.vov === "object" ? a.vov : {}, b = {}, k;
+  for(k in a) if(Object.prototype.hasOwnProperty.call(a, k)) b[k] = a[k];
+  O.qs.forEach(function(q){ if(q.t !== "text" && typeof VO[q.k] === "string" && !clean(VO[q.k])) b[q.k] = q.t === "multi" ? [] : ""; });
+  return O.draft(b);
 }
 /* 1.1.0: a.lbl holds the person's own wording for labels and headings, a.vov their own wording for list choices and for
    lines the app writes itself (the date and time lines, the map, RSVP and calendar words). Both are plain text and only
@@ -2650,7 +2660,7 @@ function model(a, live){
     lVenue:lab("venue", "Venue"), lAddr:lab("addr", "Address"), lMap:lab("map", "Map"), lCal:lab("c_cal", "Calendar"),
     mapTxt:ov("maptxt", "Open in Google Maps", 60), calTxt:ov("caltxt", "Add to my calendar", 60) };
   var mu = normUrl(a.map); if(mu && isMap(mu)) m.map = mu;
-  String(a.sched || "").split("\n").forEach(function(l, i){ var r = schedRow(l); if(r) m.sched.push([r[0], r[1], i]); });
+  String(a.sched || "").split("\n").forEach(function(l, i){ var r = schedRow(l); if(r && (live || r[1])) m.sched.push([r[0], r[1], i]); });
   /* Hide the small line above the title when the title already says it (E-06). */
   if(m.occ && m.title.toLowerCase().indexOf(m.occ.toLowerCase()) >= 0) m.occ = "";
   m.occDef = m.occ; m.occOwn = has("occ"); if(m.occOwn) m.occ = clean(VO.occ, 60);
@@ -2773,7 +2783,7 @@ function textOf(a){
   var rows = m.facts.concat(m.groups); if(rows.length) t.push("");
   rows.forEach(function(f){ t.push(f.l + ": " + f.v); });
   if(m.contacts.length) t.push("");
-  m.contacts.forEach(function(c){ t.push(c.t === "rsvp" ? (c.own ? c.l + ": " + c.v : (c.l === "RSVP" ? "RSVP on WhatsApp" : c.l) + ": " + c.n) : c.l + ": " + c.v); });
+  m.contacts.forEach(function(c){ t.push(c.t === "rsvp" ? (c.own ? c.l + ": " + c.v + (c.v.replace(/\D/g, "").indexOf(c.n.replace(/\D/g, "").slice(-10)) >= 0 ? "" : ", " + c.n) : (c.l === "RSVP" ? "RSVP on WhatsApp" : c.l) + ": " + c.n) : c.l + ": " + c.v); });
   return t.join("\n");
 }
 /* ---------- picture (canvas) ---------- */
@@ -2955,7 +2965,7 @@ function wizardHtml(){
     CONTACT.forEach(function(q){ h += fieldHtml(q, a); });
     h += '<p class="note">Only add contact details you are happy for every guest to read.</p>';
   } else {
-    if(!a.msgEdited && O) a.msg = O.draft(a);
+    if(!a.msgEdited && O) a.msg = draftMsg(a);
     h += '<h2>Look and feel</h2><div class="field"><label>Layout</label><div class="modes">';
     [["classic","Classic (centred)"],["banner","Banner (left)"]].forEach(function(t){ h += '<label class="opt"><input type="radio" name="tpl" data-f="tpl" value="' + t[0] + '"' + (a.tpl === t[0] ? " checked" : "") + '>' + t[1] + '</label>'; });
     h += '</div></div><div class="field"><label>Colour</label><div class="chips">';
@@ -2968,8 +2978,10 @@ function wizardHtml(){
   return h;
 }
 function previewHtml(){
+  peMsgBase = draftMsg(S.a); /* what the draft would say when the preview opened */
   return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any words on the page to change them, labels and headings included. Clear a row to leave it off the page. Photos, colour and layout stay in Back to edit, and the calendar file keeps the date and times you picked. Nothing is saved until you tap Approve and save.</p></section>' +
     bpHtml(model(S.a, true), true, S.a) +
+    '<section class="card" id="pe_msghint" hidden><p class="hint" role="status">Your details changed, but the invitation message still has your own words.</p><button type="button" class="linkbtn left" data-act="peredraft">Write a fresh draft from my answers</button></section>' +
     '<section class="card"><div class="two"><button type="button" class="btn soft" data-act="edit">Back to edit</button><button type="button" class="btn primary" data-act="approve">Approve and save</button></div></section>';
 }
 function doneHtml(){
@@ -3231,6 +3243,7 @@ document.addEventListener("click", function(e){
   }
   else if(act === "nophoto"){ delete a[b.dataset.k]; save(); render(); }
   else if(act === "redraft"){ a.msgEdited = false; render(); toast("Fresh draft written"); }
+  else if(act === "peredraft"){ a.msg = draftMsg(a); a.msgEdited = false; peMsgBase = a.msg; save(); peSync(null); toast("Fresh draft written"); }
   else if(act === "dlhtml"){ var r = curRec(); if(r){ download(new Blob([docHtml(r.a)], { type:"text/html" }), slug(model(r.a).title) + ".html"); toast("Downloading the web page"); } }
   else if(act === "dlpng"){ var r2 = curRec(); if(r2) makePng(r2.a, function(bl){ if(bl){ download(bl, slug(model(r2.a).title) + ".png"); toast("Saving the picture"); } else toast("Could not make the picture"); }); }
   else if(act === "dlics"){ var r4 = curRec(); if(r4){ download(new Blob([icsOf(r4.a)], { type:"text/calendar" }), slug(model(r4.a).title) + ".ics"); toast("Downloading the calendar file"); } }
@@ -3245,7 +3258,7 @@ document.addEventListener("click", function(e){
     var rr = null; S.saved.forEach(function(x){ if(String(x.id) === b.dataset.id) rr = x; });
     if(!rr) return;
     if(act === "open"){ S.cur = rr.id; screen = "done"; }
-    else { S.a = JSON.parse(JSON.stringify(rr.a)); S.a.msgEdited = true; S.editId = rr.id; S.step = 0; screen = "wizard"; save(); }
+    else { S.a = JSON.parse(JSON.stringify(rr.a)); S.a.msgEdited = !!rr.a.msgEdited || String(rr.a.msg || "").trim() !== draftMsg(rr.a).trim(); S.editId = rr.id; S.step = 0; screen = "wizard"; save(); }
     render(); window.scrollTo(0, 0);
   }
   else if(act === "del"){
@@ -3311,17 +3324,19 @@ function peCommit(el){
   /* the suggested title is shown, not chosen: it only becomes the person's own once they change it */
   if(k === "title" && el.dataset.sugg === "1") v = "";
   if(v.length > max){ v = v.slice(0, max); el.textContent = v; peCaretEnd(el); toast("Up to " + max + " characters here"); }
-  var p = k.split(".");
+  var p = k.split("."), wasMsg = String(a.msg || "").slice(0, 700).trim();
   if(p[0] === "sched"){
     /* a programme line is kept as one line of the Programme schedule box, so the form shows the change too */
-    var ls = String(a.sched || "").split("\n"), i = +p[1], r = schedRow(ls[i]) || ["", ""];
+    /* while a programme box is in use, its time and words are held apart and the line is rebuilt from them,
+       so a half-typed time is never read back as words */
+    var ls = String(a.sched || "").split("\n"), i = +p[1], r = peRow && peRow.i === i ? peRow.r : (schedRow(ls[i]) || ["", ""]);
     r[p[2] === "t" ? 0 : 1] = v;
     ls[i] = clean((r[0] ? r[0] + " " : "") + r[1], 90); a.sched = ls.join("\n");
   } else if(p.length === 2 && (p[0] === "lbl" || p[0] === "vov")){
     if(!a[p[0]] || typeof a[p[0]] !== "object") a[p[0]] = {};
     if(def !== null && (!v || v === def)) delete a[p[0]][p[1]]; else a[p[0]][p[1]] = v;
   } else a[k] = v;
-  if(k === "msg") a.msgEdited = true;
+  if(k === "msg" && v.trim() !== wasMsg) a.msgEdited = true; /* only a real change makes the message the person's own words */
   if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); }
   save(); peSync(el);
 }
@@ -3332,7 +3347,17 @@ function peSync(active){
   if(ti && ti !== active && !clean(S.a.title)){ ti.textContent = m.title; ti.setAttribute("data-sugg", "1"); }
   var rs = $("#pe_vov-rsvp", bp), rc = null; m.contacts.forEach(function(c){ if(c.t === "rsvp") rc = c; });
   if(rs && rc){ rs.setAttribute("data-def", rc.dv); if(rs !== active && !rc.own) rs.textContent = rc.dv; }
+  /* the message follows the answers while it is still the app's draft; once it is the person's own words, offer a fresh draft instead */
+  if(occ(S.a)){
+    var mb = $("#pe_msg", bp), nd = draftMsg(S.a), hint = $("#pe_msghint");
+    if(!S.a.msgEdited){
+      if(nd !== S.a.msg){ S.a.msg = nd; save(); }
+      if(mb && mb !== active){ var shown = String(S.a.msg || "").slice(0, 700).trim(); if(peRead(mb) !== shown || mb.children.length) mb.textContent = shown; }
+    }
+    if(hint) hint.hidden = !(S.a.msgEdited && nd !== peMsgBase);
+  }
 }
+var peRow = null, peMsgBase = "";
 function inPreview(el){ return el && screen === "preview"; }
 document.addEventListener("input", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.removeAttribute("data-sugg"); peCommit(el); } });
 document.addEventListener("beforeinput", function(e){
@@ -3344,9 +3369,14 @@ document.addEventListener("beforeinput", function(e){
 document.addEventListener("keydown", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
   if(e.key === "Enter" && el.dataset.pe !== "msg"){ e.preventDefault(); return; }
-  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); } el.blur(); }
+  if(e.key === "Escape"){ e.preventDefault(); if(el.__orig !== undefined){ el.textContent = el.__orig; if(el.__origSugg) el.setAttribute("data-sugg", "1"); peCommit(el); if(el.dataset.pe === "msg"){ S.a.msgEdited = el.__origME; save(); peSync(el); } } el.blur(); }
 });
-document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(inPreview(el)){ el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; } });
+document.addEventListener("focusin", function(e){
+  var el = peOf(e.target); if(!inPreview(el)) return;
+  el.__orig = peValue(el); el.__origSugg = el.getAttribute("data-sugg") === "1"; el.__origME = !!S.a.msgEdited;
+  var p = el.dataset.pe.split(".");
+  if(p[0] === "sched"){ var r = schedRow(String(S.a.sched || "").split("\n")[+p[1]]) || ["", ""]; peRow = { i:+p[1], r:[r[0], r[1]] }; }
+});
 document.addEventListener("focusout", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
   peCommit(el);
@@ -3354,6 +3384,11 @@ document.addEventListener("focusout", function(e){
   if(!v && def !== null) v = def; /* an empty label or app line goes back to the app's wording */
   if(k === "title" && !clean(v)){ v = model(S.a).title; el.setAttribute("data-sugg", "1"); } /* an empty title shows the suggested one, as on the saved page */
   if(peRead(el) !== v || el.children.length) el.textContent = v;
+  if(/^sched\./.test(k)){
+    peRow = null; /* the line is read again now that the box is left, and both boxes of the row show what the page will show */
+    var i = k.split(".")[1], r = schedRow(String(S.a.sched || "").split("\n")[+i]) || ["", ""], bp = $(".bp.live");
+    ["t", "d"].forEach(function(x, j){ var b = bp && $("#pe_sched-" + i + "-" + x, bp); if(b && peRead(b) !== r[j]) b.textContent = r[j]; });
+  }
 });
 document.addEventListener("paste", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
