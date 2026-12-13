@@ -410,6 +410,7 @@ function load(){
 }
 function portions(p){ return p.adults + p.kids * p.kidw / 100; }
 /* "1 adult", "10 adults and 2 kids"; kids left out when there are none (1.0.3). */
+function por(n){ return fnum(n) + (n === 1 ? " portion" : " portions"); }
 function guests(p, sep){ var t = p.adults + (p.adults === 1 ? " adult" : " adults"); return p.kids > 0 ? t + (sep || ", ") + p.kids + (p.kids === 1 ? " kid" : " kids") : t; }
 function factor(p){ return portions(p) * (1 + p.buf / 100); }
 function copy(t){
@@ -488,7 +489,7 @@ function planHtml(){
   }
   var f = portions(p), ls = lines(p), bt = ls.filter(function(l){ return !p.have[l.key]; });
   var h = '<section class="card np"><h2>' + esc(planTitle(p)) + '</h2>' + planForm(p, false) + '</section>';
-  h += '<section class="card"><h2>Summary</h2><p class="big2">' + fnum(f) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '</p><p class="hint">' + guests(p, ' and ') + (p.buf ? '. Shopping amounts include the ' + p.buf + '% extra' : ', no extra food') + '. ' + (p.date ? esc(dtxt(p.date)) + '.' : '') + '</p>' + (p.date ? (isPast(p.date) ? '<p class="err">This date has already passed. <button type="button" class="datelink" data-act="adddate">Change the date</button></p>' : '') : '<p class="err">No date yet. <button type="button" class="datelink" data-act="adddate">Add the date</button></p>');
+  h += '<section class="card"><h2>Summary</h2><p class="big2">' + por(f) + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '</p><p class="hint">' + guests(p, ' and ') + (p.buf ? '. Shopping amounts include the ' + p.buf + '% extra' : ', no extra food') + '. ' + (p.date ? esc(dtxt(p.date)) + '.' : '') + '</p>' + (p.date ? (isPast(p.date) ? '<p class="err">This date has already passed. <button type="button" class="datelink" data-act="adddate">Change the date</button></p>' : '') : '<p class="err">No date yet. <button type="button" class="datelink" data-act="adddate">Add the date</button></p>');
   h += '<p><b>Menu:</b> ' + (p.dishes.length ? esc(p.dishes.map(function(d){ return d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order" : "bring") + ")"); }).join(", ")) : "nothing added yet") + '</p>';
   h += '<p><b>Shopping:</b> ' + bt.filter(function(l){ return p.bought[l.key]; }).length + ' of ' + bt.length + ' items bought</p>';
   var td = p.tasks.filter(function(t){ return t.done; }).length;
@@ -540,7 +541,7 @@ function shopHtml(){
   var ls = lines(p), need = ls.filter(function(l){ return !p.have[l.key]; }), done = need.filter(function(l){ return p.bought[l.key]; }).length;
   if(!(portions(p) > 0)) return '<section class="card"><h2>Shopping list</h2><p class="hint">Nobody is coming yet, so there is nothing to buy. Add adults or kids in the Plan tab.</p><button type="button" class="btn primary" data-act="goplan">Go to Plan</button></section>';
   if(!ls.length) return '<section class="card"><h2>Shopping list</h2><p class="hint">Nothing to buy yet. Add dishes cooked at home, or other items, in the Menu tab.</p><button type="button" class="btn primary" data-act="gomenu">Go to Menu</button></section>';
-  var h = '<section class="card sumcard"><div class="big2">' + done + ' of ' + need.length + ' bought</div><div class="bar"><i style="width:' + (need.length ? Math.round(done / need.length * 100) : 0) + '%"></i></div>' + (need.length && done === need.length ? '<p class="good">Everything is bought.</p>' : '<p class="hint">' + (need.length - done) + ' still to buy for ' + fnum(portions(p)) + ' portions' + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '.</p>') + '</section>';
+  var h = '<section class="card sumcard"><div class="big2">' + done + ' of ' + need.length + ' bought</div><div class="bar"><i style="width:' + (need.length ? Math.round(done / need.length * 100) : 0) + '%"></i></div>' + (need.length && done === need.length ? '<p class="good">Everything is bought.</p>' : '<p class="hint">' + (need.length - done) + ' still to buy for ' + por(portions(p)) + (p.buf ? ' plus ' + p.buf + '% extra' : '') + '.</p>') + '</section>';
   var cur2 = "";
   ls.forEach(function(l){
     if(l.sect !== cur2){ if(cur2) h += '</section>'; cur2 = l.sect; h += '<section class="card"><h2>' + esc(l.sect) + '</h2>'; }
@@ -592,7 +593,7 @@ function render(){
 
 /* ---------- text exports ---------- */
 function shopText(p){
-  var t = [planTitle(p) + " - shopping list", dtxt(p.date) + " - " + fnum(portions(p)) + " portions"], cs = "";
+  var t = [planTitle(p) + " - shopping list", dtxt(p.date) + " - " + por(portions(p))], cs = "";
   lines(p).forEach(function(l){ if(p.have[l.key]) return; if(l.sect !== cs){ cs = l.sect; t.push("", cs); } t.push((p.bought[l.key] ? "[x] " : "[ ] ") + l.n + " - " + qtxt(l)); });
   return t.join("\n");
 }
@@ -602,7 +603,7 @@ function taskText(p){
   return t.join("\n");
 }
 function planText(p){
-  var t = [planTitle(p), dtxt(p.date), guests(p) + " (" + fnum(portions(p)) + " portions with " + p.buf + "% extra)", "", "Menu"];
+  var t = [planTitle(p), dtxt(p.date), guests(p) + " (" + por(portions(p)) + " with " + p.buf + "% extra)", "", "Menu"];
   p.dishes.forEach(function(d){ t.push("- " + d.name + (d.how === "home" ? "" : " (" + (d.how === "order" ? "order outside" : "someone brings") + ")")); });
   return t.join("\n") + "\n\n" + shopText(p) + "\n\n" + taskText(p);
 }
