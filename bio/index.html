@@ -354,28 +354,39 @@ function normUrl(s){
   try{ var u = new URL(s); if((u.protocol === "http:" || u.protocol === "https:") && u.hostname.indexOf(".") > 0) return u.href; }catch(e){}
   return "";
 }
-function model(a){
-  var P = purpose(a), m = { raw:clean(a.name, 50), ownTag:!!clean(a.tag, 80), name:clean(a.name, 50) || "Your name", tag:clean(a.tag, 80) || (P ? clean(P.tag(a), 80) : ""), city:clean(a.city, 40), photo:a.photo || "", about:String(a.about || "").slice(0, 700).trim(), facts:[], groups:[], contacts:[], credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic" };
+/* 1.1.0: a.lbl holds the person's own wording for labels and headings, a.vov their own wording for
+   list choices and chip lists. Both are plain text and only change how the page reads; the form keeps the choices. */
+function model(a, live){
+  var P = purpose(a), L = a.lbl && typeof a.lbl === "object" ? a.lbl : {}, VO = a.vov && typeof a.vov === "object" ? a.vov : {};
+  function lab(r, d){ return clean(L[r], 30) || d; }
+  function has(k){ return Object.prototype.hasOwnProperty.call(VO, k) && typeof VO[k] === "string"; }
+  function row(r, d, v, p, max){ return { r:r, d:d, l:lab(r, d), v:v, p:p, max:max }; }
+  var m = { raw:clean(a.name, 50), ownTag:!!clean(a.tag, 80), name:clean(a.name, 50) || "Your name", tag:clean(a.tag, 80) || (P ? clean(P.tag(a), 80) : ""), city:clean(a.city, 40), photo:a.photo || "", about:String(a.about || "").slice(0, 700).trim(), facts:[], groups:[], contacts:[], credit:a.credit !== false, th:THEMES[a.color] || THEMES.indigo, tpl:a.tpl === "banner" ? "banner" : "classic", hAbout:lab("h_about", "About me"), hContact:lab("h_contact", "Get in touch") };
   if(P){
-    if(a.type && P.tfl && (P.thide || []).indexOf(a.type) < 0) m.facts.push([P.tfl, a.type]);
+    if(a.type && P.tfl && (P.thide || []).indexOf(a.type) < 0){ var tv = has("type") ? clean(VO.type, 90) : a.type; if(tv || live) m.facts.push(row("f_type", P.tfl, tv, "vov.type", 90)); }
     P.qs.forEach(function(q){
       var v = a[q.k];
-      if(q.t === "multi"){ if(arr(v).length) m.groups.push({ t:q.sec, c:v.slice() }); }
-      else if(clean(v)){ var fv = q.fv ? q.fv(clean(v, 90)) : clean(v, 90); if(fv) m.facts.push([q.fl, fv, q.t === "text" ? q.k : "", q.max || 60]); }
+      if(q.t === "multi"){ if(arr(v).length){ var gv = has(q.k) ? clean(VO[q.k], 200) : v.join(", "); if(gv || live) m.groups.push(row("g_" + q.k, q.sec, gv, "vov." + q.k, 200)); } }
+      else if(q.t === "text"){ if(clean(v)) m.facts.push(row("f_" + q.k, q.fl, clean(v, 90), q.k, q.max || 60)); }
+      else if(clean(v)){
+        var fv = q.fv ? q.fv(clean(v, 90)) : clean(v, 90), ov = has(q.k);
+        var sv = ov ? clean(VO[q.k], 90) : fv;
+        if(sv || (live && (ov || fv))) m.facts.push(row("f_" + q.k, q.fl, sv, "vov." + q.k, 90));
+      }
     });
   }
-  if(arr(a.langs).length) m.groups.push({ t:"Languages", c:a.langs.slice() });
+  if(arr(a.langs).length){ var lv = has("langs") ? clean(VO.langs, 200) : a.langs.join(", "); if(lv || live) m.groups.push(row("g_langs", "Languages", lv, "vov.langs", 200)); }
   var ph = clean(a.phone, 20).replace(/[^0-9+ ()-]/g, "");
   var digits = ph.replace(/[^0-9]/g, "");
   if(digits.length >= 7){
     var intl = /^\s*\+/.test(ph) ? "+" + digits : digits.length === 10 ? "+91" + digits : (digits.length === 12 && digits.indexOf("91") === 0) ? "+" + digits : digits;
-    m.contacts.push({ l:"Call", v:ph, h:"tel:" + intl, k:"phone" });
-    if(a.wa !== "Do not show"){ var wn = digits.length === 10 ? "91" + digits : digits; m.contacts.push({ l:"WhatsApp", v:ph, h:"https://wa.me/" + wn, mirror:"phone" }); }
+    m.contacts.push({ r:"c_phone", d:"Call", l:lab("c_phone", "Call"), v:ph, h:"tel:" + intl, k:"phone" });
+    if(a.wa !== "Do not show"){ var wn = digits.length === 10 ? "91" + digits : digits; m.contacts.push({ r:"c_wa", d:"WhatsApp", l:lab("c_wa", "WhatsApp"), v:ph, h:"https://wa.me/" + wn, mirror:"phone" }); }
   }
   var em = clean(a.email, 60);
-  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) m.contacts.push({ l:"Email", v:em, h:"mailto:" + em, k:"email" });
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) m.contacts.push({ r:"c_email", d:"Email", l:lab("c_email", "Email"), v:em, h:"mailto:" + em, k:"email" });
   var lk = normUrl(a.link);
-  if(lk) m.contacts.push({ l:"Website", v:lk.replace(/^https?:\/\//, "").replace(/\/$/, ""), h:lk, k:"link" });
+  if(lk) m.contacts.push({ r:"c_link", d:"Website", l:lab("c_link", "Website"), v:lk.replace(/^https?:\/\//, "").replace(/\/$/, ""), h:lk, k:"link" });
   return m;
 }
 /* 1.1.0: in the preview (live), the text a person typed or the app drafted is editable in place.
@@ -383,8 +394,8 @@ function model(a){
    Edits are read as plain text only and always written back escaped, so markup can never run. */
 var CE = (function(){ var d = document.createElement("div"); try{ d.contentEditable = "plaintext-only"; }catch(e){} return d.contentEditable === "plaintext-only" ? "plaintext-only" : "true"; })();
 var PE = { name:["Your name", 50, "Your name"], tag:["Headline", 80, "A one-line headline"], city:["Town or city", 40, "Town or city"], about:["About me", 700, "A few lines about you"], phone:["Phone number", 20, ""], email:["Email", 60, ""], link:["Website or social link", 80, ""] };
-function peEl(tag, cls, k, text, label, max, ph){
-  return '<' + tag + (cls ? ' class="' + cls + '"' : "") + ' id="pe_' + k + '" data-pe="' + k + '" data-max="' + max + '" contenteditable="' + CE + '" role="textbox" tabindex="0" spellcheck="true"' +
+function peEl(tag, cls, k, text, label, max, ph, def){
+  return '<' + tag + (cls ? ' class="' + cls + '"' : "") + ' id="pe_' + k.replace(/\./g, "-") + '" data-pe="' + k + '" data-max="' + max + '"' + (def ? ' data-def="' + esc(def) + '"' : "") + ' contenteditable="' + CE + '" role="textbox" tabindex="0" spellcheck="true"' +
     (k === "about" ? ' aria-multiline="true"' : "") + ' aria-label="' + esc(label + " (you can type here)") + '"' + (ph ? ' data-ph="' + esc(ph) + '" aria-placeholder="' + esc(ph) + '"' : "") + '>' + esc(text) + '</' + tag + '>';
 }
 function bpHtml(m, live){
@@ -400,14 +411,17 @@ function bpHtml(m, live){
     if(m.city) h += '<p class="ct">' + esc(m.city) + '</p>';
   }
   h += '</div><div class="bd">';
-  if(live) h += '<div><h4>About me</h4>' + peEl("p", "ab", "about", m.about, PE.about[0], PE.about[1], PE.about[2]) + '</div>';
-  else if(m.about) h += '<div><h4>About me</h4><p class="ab">' + esc(m.about) + '</p></div>';
-  if(m.facts.length){ h += '<dl>'; m.facts.forEach(function(f){ h += '<div><dt>' + esc(f[0]) + '</dt>' + (live && f[2] ? peEl("dd", "", f[2], f[1], f[0], f[3], "") : '<dd>' + esc(f[1]) + '</dd>') + '</div>'; }); h += '</dl>'; }
-  if(m.groups.length){ h += '<dl>'; m.groups.forEach(function(g){ h += '<div><dt>' + esc(g.t) + '</dt><dd>' + esc(g.c.join(", ")) + '</dd></div>'; }); h += '</dl>'; }
+  var lh = function(k, t, d){ return live ? peEl("h4", "", "lbl." + k, t, "Heading", 30, "", d) : '<h4>' + esc(t) + '</h4>'; };
+  if(live) h += '<div>' + lh("h_about", m.hAbout, "About me") + peEl("p", "ab", "about", m.about, PE.about[0], PE.about[1], PE.about[2]) + '</div>';
+  else if(m.about) h += '<div>' + lh("h_about", m.hAbout) + '<p class="ab">' + esc(m.about) + '</p></div>';
+  var dt = function(f){ return live ? peEl("dt", "", "lbl." + f.r, f.l, "Label " + f.d, 30, "", f.d) : '<dt>' + esc(f.l) + '</dt>'; };
+  var dd = function(f){ return live && f.p ? peEl("dd", "", f.p, f.v, f.l, f.max, "Left off the page") : '<dd>' + esc(f.v) + '</dd>'; };
+  if(m.facts.length){ h += '<dl>'; m.facts.forEach(function(f){ h += '<div>' + dt(f) + dd(f) + '</div>'; }); h += '</dl>'; }
+  if(m.groups.length){ h += '<dl>'; m.groups.forEach(function(g){ h += '<div>' + dt(g) + dd(g) + '</div>'; }); h += '</dl>'; }
   if(m.contacts.length){
-    h += '<div><h4>Get in touch</h4><dl>';
+    h += '<div>' + lh("h_contact", m.hContact, "Get in touch") + '<dl>';
     m.contacts.forEach(function(c){
-      h += '<div><dt>' + esc(c.l) + '</dt>' + (live ? (c.k ? peEl("dd", "", c.k, c.v, PE[c.k][0], PE[c.k][1], "") : '<dd' + (c.mirror ? ' data-mirror="' + c.mirror + '"' : "") + '>' + esc(c.v) + '</dd>') : '<dd><a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a></dd>') + '</div>';
+      h += '<div>' + dt(c) + (live ? (c.k ? peEl("dd", "", c.k, c.v, PE[c.k][0], PE[c.k][1], "") : '<dd' + (c.mirror ? ' data-mirror="' + c.mirror + '"' : "") + '>' + esc(c.v) + '</dd>') : '<dd><a href="' + esc(c.h) + '" rel="noopener">' + esc(c.v) + '</a></dd>') + '</div>';
     });
     h += '</dl></div>';
   }
@@ -424,8 +438,8 @@ function textOf(a){
   if(m.city) t.push(m.city);
   if(m.about) t.push("", m.about);
   if(m.facts.length) t.push("");
-  m.facts.forEach(function(f){ t.push(f[0] + ": " + f[1]); });
-  m.groups.forEach(function(g){ t.push("", g.t + ": " + g.c.join(", ")); });
+  m.facts.forEach(function(f){ t.push(f.l + ": " + f.v); });
+  m.groups.forEach(function(g){ t.push("", g.l + ": " + g.v); });
   if(m.contacts.length) t.push("");
   m.contacts.forEach(function(c){ t.push(c.l + ": " + c.v); });
   return t.join("\n");
@@ -469,8 +483,8 @@ function layout(ctx, draw, m, img){
   if(m.city) text(m.city, "500 28px " + F, "#6b6780", 40, 2);
   y += 28;
   function head(t){ ax = pad; al = "left"; text(t.toUpperCase(), "800 24px " + F, bc, 34, 6); }
-  if(m.about){ head("About me"); text(m.about, "500 32px " + F, "#1d1b26", 46, 22); }
-  var facts = m.facts.concat(m.groups.map(function(g){ return [g.t, g.c.join(", ")]; }));
+  if(m.about){ head(m.hAbout); text(m.about, "500 32px " + F, "#1d1b26", 46, 22); }
+  var facts = m.facts.concat(m.groups).map(function(f){ return [f.l, f.v]; });
   if(facts.length){
     facts.forEach(function(f){
       ax = pad; al = "left";
@@ -489,7 +503,7 @@ function layout(ctx, draw, m, img){
     y += 22;
   }
   if(m.contacts.length){
-    head("Get in touch");
+    head(m.hContact);
     m.contacts.forEach(function(c){ text(c.l + ": " + c.v, "600 30px " + F, "#1d1b26", 44, 0); });
     y += 18;
   }
@@ -606,8 +620,8 @@ function wizardHtml(){
   return h;
 }
 function previewHtml(){
-  var m = model(S.a);
-  return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any text on the page, such as your name or About me, to change it. Your changes go back into your answers. To change choices from a list, use Back to edit. The page is added to My pages when you tap Approve and save.</p></section>' +
+  var m = model(S.a, true);
+  return '<section class="card"><h2>Your page - preview</h2><p class="note">Tap any words on the page to change them, labels and lists included. Clear a row to leave it off the page. Theme colour, layout and photo stay in Back to edit. The page is added to My pages when you tap Approve and save.</p></section>' +
     bpHtml(m, true) +
     '<section class="card"><div class="two"><button type="button" class="btn soft" data-act="edit">Back to edit</button><button type="button" class="btn primary" data-act="approve">Approve and save</button></div></section>';
 }
@@ -672,7 +686,13 @@ function showErr(m){
   f.insertAdjacentElement("afterend", p);
   try{ f.scrollIntoView({ block:"center" }); f.focus({ preventScroll:true }); }catch(e){ f.focus(); }
 }
-function resetFrom(){ var keep = {}; ["photo","name","tag","city","langs","phone","wa","email","link","tpl","color","credit"].forEach(function(k){ if(S.a[k] !== undefined) keep[k] = S.a[k]; }); return keep; }
+function resetFrom(){
+  var keep = {}; ["photo","name","tag","city","langs","phone","wa","email","link","tpl","color","credit"].forEach(function(k){ if(S.a[k] !== undefined) keep[k] = S.a[k]; });
+  /* own wording for rows every page has (languages, contacts, headings) carries over; purpose-specific wording does not */
+  if(S.a.lbl && typeof S.a.lbl === "object"){ keep.lbl = {}; Object.keys(S.a.lbl).forEach(function(r){ if(/^(g_langs|c_|h_)/.test(r)) keep.lbl[r] = S.a.lbl[r]; }); }
+  if(S.a.vov && typeof S.a.vov.langs === "string") keep.vov = { langs:S.a.vov.langs };
+  return keep;
+}
 
 document.addEventListener("click", function(e){
   var n = e.target.closest("[data-nav]");
@@ -685,7 +705,7 @@ document.addEventListener("click", function(e){
   if(act === "chip"){
     var k = b.dataset.k, v = b.dataset.v, cur = arr(a[k]), i = cur.indexOf(v);
     if(i >= 0) cur.splice(i, 1); else cur.push(v);
-    a[k] = cur; save(); b.setAttribute("aria-pressed", i < 0 ? "true" : "false");
+    a[k] = cur; if(a.vov) delete a.vov[k]; save(); b.setAttribute("aria-pressed", i < 0 ? "true" : "false");
     if(S.step === 3) { /* nothing */ }
   } else if(act === "color"){ a.color = b.dataset.v; save(); render(); }
   else if(act === "goto"){
@@ -735,8 +755,9 @@ function onField(e){
   else if(el.type === "radio"){ if(el.checked) a[k] = el.value; }
   else a[k] = el.value;
   if(k === "about") a.aboutEdited = true;
+  if(a.vov && e.type === "change") delete a.vov[k]; /* picking again in the form brings back the list's own wording */
   if(e.type === "change" && (k === "purpose")){ var keep = resetFrom(); S.a = keep; S.a.purpose = el.value; save(); render(); return; }
-  if(e.type === "change" && k === "type"){ a.skills = []; save(); render(); return; }
+  if(e.type === "change" && k === "type"){ a.skills = []; if(a.vov) delete a.vov.skills; save(); render(); return; }
   save();
 }
 document.addEventListener("input", function(e){ if(e.target.matches && e.target.matches("input[type=text],textarea")) onField(e); });
@@ -768,12 +789,17 @@ function peValue(el){
   return clean(raw, 1000);
 }
 function peCaretEnd(el){ try{ var r = document.createRange(); r.selectNodeContents(el); r.collapse(false); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){} }
+function peGet(k){ var p = k.split("."), a = S.a; if(p.length === 1) return a[k]; return a[p[0]] && typeof a[p[0]] === "object" ? a[p[0]][p[1]] : undefined; }
 function peCommit(el){
   var k = el.dataset.pe, max = +el.dataset.max || 60, v = peValue(el), a = S.a;
   /* the suggested headline is shown, not chosen: it only becomes the person's own once they change it */
   if(k === "tag" && el.dataset.sugg === "1") v = "";
   if(v.length > max){ v = v.slice(0, max); el.textContent = v; peCaretEnd(el); toast("Up to " + max + " characters here"); }
-  a[k] = v;
+  var p = k.split(".");
+  if(p.length === 2 && (p[0] === "lbl" || p[0] === "vov")){
+    if(!a[p[0]] || typeof a[p[0]] !== "object") a[p[0]] = {};
+    if(p[0] === "lbl" && (!v || v === el.getAttribute("data-def"))) delete a.lbl[p[1]]; else a[p[0]][p[1]] = v;
+  } else a[k] = v;
   if(k === "about") a.aboutEdited = true;
   if(el.classList.contains("bad")){ el.classList.remove("bad"); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); var fe = document.getElementById(el.id + "_err"); if(fe) fe.remove(); }
   save(); peSync(el);
@@ -804,7 +830,8 @@ document.addEventListener("focusin", function(e){ var el = peOf(e.target); if(in
 document.addEventListener("focusout", function(e){
   var el = peOf(e.target); if(!inPreview(el)) return;
   peCommit(el);
-  var k = el.dataset.pe, v = String(S.a[k] || "");
+  var k = el.dataset.pe, v = String(peGet(k) || "");
+  if(/^lbl\./.test(k) && !v) v = el.getAttribute("data-def") || ""; /* an empty label goes back to the app's wording */
   if(k === "tag" && !clean(v)){ v = model(S.a).tag; el.setAttribute("data-sugg", "1"); } /* an empty headline shows the suggested one, as on the saved page */
   if(peRead(el) !== v || el.children.length) el.textContent = v;
 });
